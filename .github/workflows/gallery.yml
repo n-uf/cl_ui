@@ -1,0 +1,40 @@
+name: Gallery
+
+# Builds cl_ui (lint, then swiftc) and draws every main control in every face, on each pull request and each push to main.
+# No secrets are used; the gallery reads and writes nothing of a real home folder.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the run still going.
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gallery:
+    # Apple silicon (cl_ui targets arm64-apple-macos13.0), the same image cl_kit's CI uses; its default Xcode as it comes.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      # pinned to a commit (v4.2.2), and no token left in the checkout: nothing here needs one
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swiftc --version
+
+      - name: scripts/gallery.sh
+        run: scripts/gallery.sh
