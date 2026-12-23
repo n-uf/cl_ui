@@ -9,32 +9,58 @@
 > newer tag.
 
 The look shared by [cl_audit](https://github.com/n-uf/cl_audit) and [cl_quick](https://github.com/n-uf/cl_quick): the faces
-(Std, Black, Silver) as tokens, the shapes, lights, keys, wells and displays drawn from them, and the settings parts built on
-those (`SCard`, `SRow`, `SSwitch`, `SField`…). SwiftUI and AppKit only: it imports no cl_kit module and no app, names no app,
+(Std, Black, Silver) as tokens, the shapes, lights, keys, wells and displays drawn from them, the settings parts built on
+those (`SCard`, `SRow`, `SSwitch`, `SField`…), and plain meters. It imports no cl_kit module and no app, names no app,
 and holds no preferences, files, processes or logging. A piece that needs to know about accounts, profiles, levels or
-addresses takes a slot or a plain value; the app supplies it. Source only: each app copies a tagged release into its own
-repository, builds it in with `swiftc` and ships it in its own release. No prebuilt binaries are published.
+addresses takes a slot or a plain value; the app supplies it. Source only, no third-party packages, no prebuilt binaries.
+
+## The libraries
+
+| Library | What it is | Imports |
+|---|---|---|
+| `CLUITokens` | The look as values: `Face`, `FaceTheme`, the space, corner, type and motion scales, `LevelPalette`, `HatchSpec`, `TokenColor`. Links into a plug-in that has no SwiftUI. | AppKit, CoreGraphics, Foundation |
+| `CLUI` | The look as views, in four folders: `Surfaces`, `Primitives`, `Controls`, `Meters`. Brings `CLUITokens` with it. | SwiftUI, AppKit, Combine, Foundation |
+| `cl_ui` | `CLUI` under the name the apps already import. | |
+
+A face is put on a window with `.face(.black)`. It follows the person's settings by itself: Increase contrast gives every face
+stronger outlines, plain plates and print at 4.5:1 or more; Reduce motion stops everything that moves.
+
+```swift
+import cl_ui
+
+SCard(title: "Alerts") {
+    SRow(label: "Sound", first: true) { SSwitch(isOn: $sound, on: "with the alert", off: "silent") }
+}
+.face(.std)
+```
+
+An AppKit drawing reads the same tokens: `FaceTheme.of(.std).ink.text.nsColor`, `LevelPalette.cgColor(.amber, role: .tile)`,
+`HatchSpec.stale(light: false).fill(path)`.
 
 ## Build
 
-macOS 13 or later on Apple silicon, Xcode's Swift toolchain (Swift 5 language mode). No SwiftPM or Xcode project: cl_ui is a
-static library built with `swiftc`, as the apps build it.
+macOS 13 or later on Apple silicon, Xcode's Swift toolchain, Swift 6 language mode.
 
 ```bash
-scripts/gallery.sh        # builds cl_ui and the gallery and draws every main control in every face into .work/gallery/out
+scripts/lint.sh             # what the sources may import and must not contain; needs no Mac
+scripts/check-package.sh    # swift build, swift test, both libraries safe for an app extension, CLUITokens free of SwiftUI
+scripts/gallery.sh          # draws every main control in every face into .work/gallery/out, and the bench into .work/gallery/bench
 ```
 
-The same script runs in CI (`.github/workflows/gallery.yml`) on every pull request and push to main.
-
-An app's own build sources `scripts/modules.sh` from its vendored copy and calls `ui_build OUT [flags]` and `ui_link OUT`
-(see the file's header). `ui_build` lints first: what cl_ui may import and must not contain is in [CLAUDE.md](CLAUDE.md).
+The bench draws every control in 120 looks (three faces, two contrasts, five states, four widths) and judges them: no label is
+cut, nothing moves more than half a point when a state changes, every control has a name for a screen reader, and Increased
+Contrast reaches WCAG AA. All three scripts run in CI (`.github/workflows/gallery.yml`); `nuf.yaml` runs the lint on Linux.
 
 ## Use it in an app
 
-Each app copies one tag into its repository and moves to a newer tag when it's ready:
+As a package, by path: `.package(path: "Vendor/cl_ui-<tag>")` and the product `cl_ui` (or `CLUITokens` alone for a plug-in).
+
+Or built by the app's own script, which sources `scripts/modules.sh` from its vendored copy and calls `ui_build OUT [flags]` and
+`ui_link OUT` (see the file's header). Either way each app copies one tag into its repository and moves to a newer tag when it's
+ready:
 
 ```bash
-scripts/vendor.sh ui v26.12.0   # in the app: copies the tag into Vendor/cl_ui-v26.12.0/ and points the build at it
+scripts/vendor.sh ui v26.12.1   # in the app: copies the tag into Vendor/cl_ui-v26.12.1/ and points the build at it
 ```
 
 - The copy is never edited in the app. A change is a pull request here, then a new tag, then `vendor.sh ui <new tag>` in each
