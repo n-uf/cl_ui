@@ -3,7 +3,7 @@
 All notable changes to cl_ui are listed here, newest first, one line per change. Calendar versions, `YY.M.R`, tagged
 `vYY.M.R` (see README ▸ Versions and release).
 
-## Unreleased (cl_ui 2.0)
+## 26.12.2
 
 Two libraries, Swift 6, and a face for Increase contrast. `import cl_ui` stays; what an app may have to change is under
 "Compatibility".
