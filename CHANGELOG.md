@@ -3,6 +3,46 @@
 All notable changes to cl_ui are listed here, newest first, one line per change. Calendar versions, `YY.M.R`, tagged
 `vYY.M.R` (see README ▸ Versions and release).
 
+## Unreleased (cl_ui 2.0)
+
+Two libraries, Swift 6, and a face for Increase contrast. `import cl_ui` stays; what an app may have to change is under
+"Compatibility".
+
+- **Libraries.** `CLUITokens` is the look as values, without SwiftUI, for a Dock tile plug-in; `CLUI` is the views over it (and
+  re-exports it); `cl_ui` is `CLUI` under the apps' name. `Package.swift` builds them with SwiftPM; `scripts/modules.sh` still builds
+  them with `swiftc` (now two static libraries, `libCLUITokens.a` beside `libcl_ui.a`; `ui_link` names both; `ui_tokens_build` and
+  `ui_tokens_link` are for a plug-in). Swift 6 language mode, macOS 13, safe for an app extension.
+- **Tokens.** `TokenColor` (with `contrast(on:)`), `FaceInk` (`theme.ink`), `LampInk`, `LevelPalette` (`.panel` and `.tile`), `HatchSpec`,
+  `SpaceScale`, `RadiusScale`, `TypeScale`, `MotionScale`, and hex helpers on `NSColor` and `CGColor`.
+- **Increase contrast.** `FaceTheme.of(_:highContrast:)`: outlines at 32% or more, plain plates, words at 4.5:1 or more, outlines and
+  lamps at 3:1 or more. `.face(_:)` follows the person's setting; `.face(_:highContrast:)` sets it for a picture or a check.
+- **Reduce motion.** `PillPicker` and `PulsingSymbol` keep still. Movement comes from `FaceTheme.animation(_:reduceMotion:)`.
+- **Keyboard and screen reader.** `CLFocusRing` (`clFocusRing(radius:)`) on every control; a control in an `SRow` is named by the
+  row (`\.settingsRowLabel`); pickers say which choice is chosen; card titles and column heads are headings.
+- **New surfaces and primitives.** `StaleHatch`, `StatusBanner`, `KbdBadge`, `CLWindowChrome` (`clWindowChrome(_:)`), `Printed(wraps:)`.
+- **New controls.** `WrapFlowLayout`, `TileGrid`, `SwatchRow`, `DotChoice`, `PreviewStrip`, `WrapChips`, `Feed`. `WellField` takes `width`,
+  `size`, `weight`, `secure`, `look`, `takesFocus` and `cursor` (a still for a picture, also `\.fieldCursor`), and has an
+  `onCommit` form for settings pages.
+- **New meters**, plain values in: `UsageMeterBar` (`UsageMeterValue`), `PaceBar`, `PaceTick`, `PaceBadge`, `StaleIcon`, `StaleAgeBadge`,
+  `ProviderChip`, `EmptyStateView`, `DoctorRow`.
+- **Labels.** Card titles, column heads, segments, tabs, tiles and keys are watched too: `cutLineWatch`, `labelEdgeWatch`,
+  `cutLabelWatch(…tracking:uppercase:)`, `collectingCutLabels(edges:)`, `collectingLabelFrames`. A card's title that is too long for
+  the card goes on to a second line.
+- **Nothing moves.** `SSwitch` keeps room for its widest words, and says why a change failed in their place, not on a line under it; a
+  switch that is on stays level with one that is off; a pressed key goes down half a point, not one.
+- **Checks.** `scripts/check-package.sh`, `scripts/lint.sh`, and the bench (`Gallery/Bench`, `Gallery/Audit`): every control in 120
+  looks, judged for cut labels, movement, names and contrast. `controlState(_:)` draws a control in a state. `nuf.yaml`.
+
+Compatibility with 26.12.1. Every public type, initialiser and environment value is still there under its name.
+
+- `Finish`, `Well` and `GrainSpec` hold token values: a field read as a SwiftUI colour needs `.color` (`theme.module.hi.color`), and
+  `stops` needs `.gradient`. Built from literals (`.hex(…)`, `.white(0.1)`, `.black`) they read as before.
+- The colours of `FaceTheme` are computed from `theme.ink`: they read and set as before.
+- An app module that has its own public `PaceTick`, `Feed`, `SwatchRow`, `DotChoice`, `PreviewStrip` or `WrapChips` in a module of its own
+  makes that name ambiguous where both are imported: delete the app's copy. `Feed` here is on the main actor.
+- The sources are in folders: a script that reads `Sources/*.swift` finds nothing; use `ui_sources`.
+- `SSwitch` with words for both states is as wide as its widest words.
+
 ## 26.12.1
 
 A settings label is never cut (operator's rule, 2026-12-13). `SRow`'s label column is now as wide as the card's widest label with
