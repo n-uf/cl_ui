@@ -200,6 +200,13 @@ struct Meter: View {
                       standIn: { _ in AnyView(Text("•••••@•••••")) })
         }
 
+        snapshot("09b-wellfield-kinds", face: face) {
+            Caption(text: "WellField: secure, a window of the face, a still with its caret")
+            WellField(placeholder: "Paste the key", text: .constant("sample-key"), secure: true, takesFocus: false, cursor: .snapshot)
+            WellField(placeholder: "Name", text: .constant("Personal"), size: 16, weight: .semibold, onCommit: {}).environment(\.fieldCursor, .snapshot)
+            WellField(placeholder: "Name", text: .constant("Pers"), look: .window, takesFocus: false, cursor: .snapshotCaret)
+        }
+
         snapshot("10-displaywindow", face: face) {
             Caption(text: "DisplayWindow: tones, dim, divider, black")
             HStack(spacing: 8) {
@@ -259,8 +266,72 @@ struct Meter: View {
             .font(.system(size: 11))
             FacePicker(chosen: .constant(face))
         }
+
+        snapshot("15-focus", face: face) {
+            Caption(text: "CLFocusRing: keys, a switch, segments, a field")
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    Button("Apply") {}.buttonStyle(.primaryKey())
+                    Button("Plain") {}.buttonStyle(.pill)
+                    LEDSwitchKey(on: true) {}
+                    InfoDot(text: "What it is about.")
+                }
+                PillPicker(options: ["Std", "Black"], selection: .constant("Black"), title: { $0 })
+                WellField(placeholder: "Name", text: .constant("Sample"), takesFocus: false, cursor: .snapshot)
+            }
+            .controlState(.focused)
+        }
+
+        snapshot("16-meters", face: face) {
+            Caption(text: "UsageMeterBar: a level, old numbers, segments")
+            UsageMeterBar(UsageMeterValue(name: "Week", percent: 62, tone: .amber, elapsed: 40), height: 7)
+            UsageMeterBar(UsageMeterValue(name: "Week", percent: 97, tone: .crimson), height: 7)
+            UsageMeterBar(UsageMeterValue(name: "Week", percent: 62, tone: .amber, stale: true), height: 9)
+            UsageMeterBar(UsageMeterValue(name: "5-hour", percent: 58, tone: .amber), style: .segments(12), height: 9)
+            Caption(text: "PaceBar over a bar with PaceTick")
+            VStack(spacing: 3) {
+                PaceBar(elapsed: 31)
+                UsageMeterBar(UsageMeterValue(name: "Week", percent: 45, tone: .green), height: 7).overlay { PaceTick(projected: 78, barHeight: 7, over: false) }
+            }
+            Caption(text: "PaceBadge, StaleAgeBadge, StaleIcon, ProviderChip, KbdBadge")
+            HStack(spacing: 6) { PaceBadge(.ahead); PaceBadge(.onPace); PaceBadge(.spare) }
+            HStack(spacing: 6) {
+                StaleAgeBadge(age: "3h"); StaleIcon()
+                ProviderChip(name: "First", symbol: "sparkle"); ProviderChip(name: "Second", tint: FaceTheme.ledOn); KbdBadge(text: "⌘K")
+            }
+        }
+
+        snapshot("17-news", face: face) {
+            StatusBanner(tone: .info, title: "A note")
+            StatusBanner(tone: .ok, title: "Done", detail: "And one more line about it.")
+            StatusBanner(tone: .caution, title: "Signed out") { Button("Sign in…") {}.buttonStyle(.sentenceKey()) }
+            StatusBanner(tone: .danger, title: "Something failed")
+            SCard(title: "Health") {
+                DoctorRow(label: "The helper is running", status: .ok, detail: "Looked at just now", first: true)
+                DoctorRow(label: "It may show itself", status: .caution)
+                DoctorRow(label: "The folder can be read", status: .problem, detail: "Not allowed")
+            }
+            EmptyStateView(symbol: "tray", title: "No profiles yet", message: "A profile keeps one account's settings together.")
+        }
+
+        snapshot("18-pictures", face: face) {
+            SCard(title: "TileGrid, SwatchRow, DotChoice, PreviewStrip") {
+                TileGrid(tiles: (0..<4).map { .init(id: $0, title: ["Bars", "Twin rings", "Number and week bar", "None"][$0], picture: symbol(["chart.bar.fill", "circle.circle", "number", "nosign"][$0])) },
+                         selected: 1) { _ in }
+                SRow(label: "Colour") {
+                    SwatchRow(swatches: [.init(id: 0, title: "Orange", color: .hex(0xd97757)), .init(id: 1, title: "Teal", color: .hex(0x14b8a6))], selected: 1, none: "None") { _ in }
+                }
+                SRow(label: "Dot") {
+                    DotChoice(options: [.init(id: false, title: "none", picture: symbol("app")), .init(id: true, title: "while open", picture: symbol("app.badge"))], selection: .constant(true))
+                }
+                PreviewStrip(caption: "as the numbers change", items: ["no numbers", "half used", "full"].map { .init(title: $0, picture: symbol("gauge")) })
+            }
+            WrapChips(items: [("Mornings", true), ("Evenings", false), ("Weekends", true)]) { _ in }
+        }
     }
 }
+
+@MainActor func symbol(_ name: String) -> AnyView { AnyView(Image(systemName: name).font(.system(size: 18))) }
 
 /// Rows whose labels are longer than the old 146 pt column: one card of them, and one with a label wider than any share of the row.
 struct LongLabelCards: View {
