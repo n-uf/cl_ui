@@ -18,11 +18,7 @@ ui_root="${ui_root:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 ui_target="arm64-apple-macos13.0"
 
 ui_sources() {
-  local f
-  for f in "$ui_root"/Sources/*.swift; do
-    [ -e "$f" ] && printf '%s\n' "$f"
-  done
-  return 0
+  find "$ui_root/Sources" -type f -name '*.swift' | LC_ALL=C sort
 }
 
 # What may be imported, and what no source line may match (comments left out): the rules in CLAUDE.md, the same ones cl_audit's
