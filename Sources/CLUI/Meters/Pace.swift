@@ -18,14 +18,16 @@ public struct PaceBar: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(ink.opacity(face.highContrast ? 0.25 : 0.07))
-                Capsule().fill(ink.opacity(face.highContrast ? 0.9 : 0.5)).frame(width: g.size.width * CGFloat(min(max(elapsed, 0), 100)) / 100)
+                Capsule().fill(ink.opacity(face.highContrast ? 0.9 : 0.5)).frame(width: g.size.width * MeterNumber.share(elapsed))
             }
         }
         .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Time gone")
-        .accessibilityValue("\(Int(elapsed.rounded()))% of the window gone")
+        .accessibilityValue(spoken)
     }
+
+    var spoken: String { MeterNumber.said(elapsed).map { "\($0) of the window gone" } ?? "no number" }
 }
 
 /// A short tick over a usage bar where it will stand at its reset if the present rate holds (put it as the bar's overlay). `projected` is
@@ -38,8 +40,10 @@ public struct PaceTick: View {
     public static let width: CGFloat = 2
     /// It stays inside the bar: the tick of time gone is the one that stands proud of it.
     public static func height(forBar barHeight: CGFloat) -> CGFloat { barHeight }
-    /// The tick's place along the bar, 0…1.
-    public static func position(_ projected: Double) -> Double { min(max(projected, 0), 100) / 100 }
+    /// The tick's place along the bar, 0…1; endless is past the end, and what is no number is at the start (its tick isn't drawn).
+    public static func position(_ projected: Double) -> Double { projected.isNaN ? 0 : min(max(projected, 0), 100) / 100 }
+    /// Its middle along a bar `width` wide, kept inside the bar's ends.
+    static func x(_ projected: Double, in width: CGFloat) -> CGFloat { MeterNumber.x(CGFloat(position(projected)), tick: Self.width, in: width) }
     @Environment(\.face) private var face
 
     public init(projected: Double, barHeight: CGFloat, over: Bool) {
@@ -52,7 +56,8 @@ public struct PaceTick: View {
                 .fill(over ? (face.highContrast ? face.levelRed : Color.red) : Color.primary.opacity(face.highContrast ? 1 : 0.75))
                 .frame(width: Self.width, height: Self.height(forBar: barHeight))
                 .shadow(color: .black.opacity(0.35), radius: 1)
-                .position(x: min(max(g.size.width * Self.position(projected), Self.width / 2), g.size.width - Self.width / 2), y: g.size.height / 2)
+                .position(x: Self.x(projected, in: g.size.width), y: g.size.height / 2)
+                .opacity(projected.isNaN ? 0 : 1)
         }
         .frame(height: barHeight)
         .allowsHitTesting(false)

@@ -3,9 +3,9 @@
 #
 #   CLUITokens   Sources/CLUITokens/   the look as values: faces, scales, level colours, stripes. AppKit, CoreGraphics and Foundation
 #                                      only, no SwiftUI, so a Dock tile plug-in can link it alone
-#   cl_ui        Sources/CLUI/         the look as views: shapes, controls, settings parts, meters. SwiftUI, AppKit, Combine and
-#                                      Foundation, over CLUITokens (which it re-exports). SwiftPM calls this module CLUI and has a
-#                                      cl_ui that re-exports it; here it is built under the name the apps import
+#   cl_ui        Sources/CLUI/         the look as views: shapes, controls, settings parts, meters. SwiftUI, AppKit and Foundation,
+#                                      over CLUITokens (which it re-exports). SwiftPM calls this module CLUI and has a cl_ui that
+#                                      re-exports it; here it is built under the name the apps import
 #
 # Neither imports anything of ours, names an app, or has preferences, files, processes or logging.
 #
@@ -28,7 +28,7 @@ _ui_files() { find "$ui_root/Sources/$1" -type f -name '*.swift' | LC_ALL=C sort
 ui_sources() { _ui_files CLUITokens; _ui_files CLUI; }
 
 # What each folder may import, and what no source line may match (comments left out): the rules in CLAUDE.md.
-ui_imports="SwiftUI AppKit Foundation Combine CLUITokens"
+ui_imports="SwiftUI AppKit Foundation CLUITokens"
 ui_token_imports="AppKit CoreGraphics Foundation"
 ui_plumbing='UserDefaults|@AppStorage|FileManager|(^|[^A-Za-z_.])Process[ (.]|NSWorkspace|NotificationCenter'
 # check flags (#if CL_AUDIT_CHECKS...) and app words, NSApp, logging

@@ -20,7 +20,7 @@ try() {
   [ "$got" = "$want" ] || { echo "the lint $got what it should have $want: $line (in $where)" >&2; bad=1; }
 }
 for line in 'import SwiftUI' '@_exported import SwiftUI' 'internal import SwiftUICore' 'import class SwiftUI.NSHostingView' 'let x: SwiftUI.Color' 'import Security'; do try refused CLUITokens/a.swift "$line"; done
-for line in 'import ProfileCore' '@testable import AddressPrivacy' 'let d = UserDefaults.standard' '@AppStorage("x") var x = 1' 'FileManager.default' 'let p = Process()' \
+for line in 'import ProfileCore' 'import Combine' '@testable import AddressPrivacy' 'let d = UserDefaults.standard' '@AppStorage("x") var x = 1' 'FileManager.default' 'let p = Process()' \
   'NSWorkspace.shared' 'NotificationCenter.default' 'NSApp.windows' 'NSLog("x")' '#if CL_AUDIT_CHECKS' 'let name = "cl_quick"' 'if #available(macOS 14, *) {}'; do try refused CLUI/a.swift "$line"; done
 for line in 'import AppKit' 'import CoreGraphics' '// import SwiftUI'; do try allowed CLUITokens/a.swift "$line"; done
 for line in 'import SwiftUI' '@_exported import CLUITokens' '// nothing of cl_audit here'; do try allowed CLUI/a.swift "$line"; done

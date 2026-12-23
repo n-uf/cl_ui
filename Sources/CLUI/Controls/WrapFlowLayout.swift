@@ -48,23 +48,33 @@ public struct WrapFlowLayout: Layout {
 
     private func spills(_ s: Subviews) -> [CGFloat] { s.map { $0[Spill.self] } }
 
-    /// Each item's size: its own, or, wider than the width, what it takes at that width (an item that wraps itself).
+    /// Each item's size: its own, or, wider than the width, what it takes at that width: narrower when it wraps itself, and still wider
+    /// than the width when it can't (whoever asks how narrow the layout gets, as a settings row does, must hear it).
     private func sizes(_ s: Subviews, width: CGFloat) -> [CGSize] {
         s.indices.map { i in
             let ideal = s[i].sizeThatFits(.unspecified)
             let whole = firstOwnLine && i == 0 && width.isFinite
             guard whole || ideal.width > width else { return ideal }
             let fit = s[i].sizeThatFits(ProposedViewSize(width: width, height: nil))
-            return CGSize(width: whole ? width : min(fit.width, width), height: fit.height)
+            return CGSize(width: whole ? max(fit.width, width) : fit.width, height: fit.height)
         }
+    }
+
+    /// How far the lines shown reach in `width`, and how tall they are together.
+    private func measure(_ s: Subviews, width: CGFloat) -> CGSize {
+        let shown = lines(sizes(s, width: width), spills: spills(s), width: width).prefix(maxLines ?? .max)
+        return CGSize(width: shown.map(\.reach).max() ?? 0,
+                      height: shown.map(\.height).reduce(0, +) + CGFloat(max(shown.count - 1, 0)) * (lineSpacing ?? spacing))
     }
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let w = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? .infinity
-        let shown = lines(sizes(subviews, width: w), spills: spills(subviews), width: w).prefix(maxLines ?? .max)
-        let reach = shown.map(\.reach).max() ?? 0
-        let height = shown.map(\.height).reduce(0, +) + CGFloat(max(shown.count - 1, 0)) * (lineSpacing ?? spacing)
-        return CGSize(width: lastToEnd && w.isFinite ? max(reach, w) : reach, height: height)
+        var size = measure(subviews, width: w)
+        // (an item that can't get as narrow as the width makes the layout wider than it, and the lines are placed in that: they may
+        // break later there, so their height is measured there too)
+        if size.width > w + 0.01 { size.height = measure(subviews, width: size.width).height }
+        if lastToEnd && w.isFinite { size.width = max(size.width, w) }
+        return size
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

@@ -98,7 +98,7 @@ public struct WellField: View {
         .background(WellShape(well: look == .menu ? face.menuWell : face.win, radius: 4))
         .opacity(enabled ? 1 : 0.5)
         .clFocusRing(radius: 4, focused: focused || mode == .snapshotCaret)
-        .onAppear { if takesFocus { focused = true } }
+        .onAppear { if takesFocus && mode == .live { focused = true } }     // (a still has nothing to type in)
     }
 
     private func live(hidden: Bool) -> some View {
