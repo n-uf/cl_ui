@@ -15,12 +15,12 @@ public struct WellShape: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack {
-            WellLip(radius: radius, color: well.lip)
-            if let o = well.outerRing { RoundedRectangle(cornerRadius: radius + 1, style: .continuous).fill(o).padding(-1) }
-            shape.fill(LinearGradient(stops: well.stops, startPoint: .top, endPoint: .bottom))
+            WellLip(radius: radius, color: well.lip.color)
+            if let o = well.outerRing { RoundedRectangle(cornerRadius: radius + 1, style: .continuous).fill(o.color).padding(-1) }
+            shape.fill(LinearGradient(stops: well.stops.gradient, startPoint: .top, endPoint: .bottom))
             if let g = well.grain { GrainView(spec: g).clipShape(shape) }
-            shape.fill(Color.clear.shadow(.inner(color: well.inner, radius: well.innerRadius, y: well.innerY)))
-            if let r = well.ring { shape.strokeBorder(r, lineWidth: 1) }
+            shape.fill(Color.clear.shadow(.inner(color: well.inner.color, radius: well.innerRadius, y: well.innerY)))
+            if let r = well.ring { shape.strokeBorder(r.color, lineWidth: 1) }
         }
     }
 }

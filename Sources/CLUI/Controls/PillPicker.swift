@@ -13,10 +13,12 @@ public struct PillPicker<Value: Hashable>: View {
     public var size: CGFloat? = nil
     /// Every segment this wide (`equalWidth`) instead of its own title's width.
     public var segmentWidth: CGFloat? = nil
-    /// The chosen key eases over to its new place (the settings' tracks); false: it is there at once.
+    /// The chosen key eases over to its new place (the settings' tracks); false: it is there at once. With Reduce motion it is
+    /// always there at once.
     public var animates = true
     public let title: (Value) -> String
     @Environment(\.face) private var face
+    @Environment(\.accessibilityReduceMotion) private var still
 
     public init(options: [Value], selection: Binding<Value>, compact: Bool = false, fill: Bool = false, size: CGFloat? = nil,
                 segmentWidth: CGFloat? = nil, animates: Bool = true, title: @escaping (Value) -> String) {
@@ -33,35 +35,40 @@ public struct PillPicker<Value: Hashable>: View {
     }
 
     public var body: some View {
+        let font = Font.system(size: size ?? (compact ? 9 : 9.5), weight: .semibold)
+        let pad: CGFloat = fill ? 6 : compact ? 8 : 10      // stretched choices share any extra width
         HStack(spacing: 2) {
             ForEach(options, id: \.self) { o in
                 let on = o == selection
                 Button { selection = o } label: {
                     Text(title(o))
-                        .font(.system(size: size ?? (compact ? 9 : 9.5), weight: .semibold)).tracking(1).textCase(.uppercase)
+                        .font(font).tracking(1).textCase(.uppercase)
                         .lineLimit(1).fixedSize()
                         .foregroundStyle(on ? face.legend : face.trackLegend)
                         .shadow(color: on ? face.legendShadow : .clear, radius: 0, y: face.legendShadowY)
-                        .padding(.horizontal, fill ? 6 : compact ? 8 : 10)      // stretched choices share any extra width
+                        .padding(.horizontal, pad)
                         .frame(maxWidth: fill ? .infinity : nil)
                         .frame(width: segmentWidth)
                         .frame(height: compact ? 20 : 22)
+                        .cutLineWatch(title(o), font: font, tracking: 1, uppercase: true)
                         .background { if on { RaisedShape(finish: face.key, radius: 3) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .controlFeedback(radius: 3)
             }
         }
         .padding(3)
         .background(WellShape(well: face.track, radius: 5))
-        .animation(animates ? .easeOut(duration: 0.12) : nil, value: selection)
+        .animation(animates ? face.animation(.quick, reduceMotion: still) : nil, value: selection)
     }
 }
 
 /// A choice of a few words (the shortcut, the model, thinking): the words as written on a recessed track, the chosen one
 /// a raised key. Each choice is an action, so a choice can do something other than select (Other… records a key).
 public struct KeySegments: View {
-    public struct Choice: Identifiable {
+    public struct Choice: Identifiable, Hashable, Sendable {
         public let id: String
         public let title: String
         public init(id: String, title: String) { self.id = id; self.title = title }
@@ -87,11 +94,13 @@ public struct KeySegments: View {
                         .shadow(color: on ? face.legendShadow : .clear, radius: 0, y: face.legendShadowY)
                         .padding(.horizontal, 8)
                         .frame(height: 22)
+                        .labelEdgeWatch(c.title)
                         .background { if on { RaisedShape(finish: face.key, radius: 3) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
+                .controlFeedback(radius: 3)
             }
         }
         .padding(3)

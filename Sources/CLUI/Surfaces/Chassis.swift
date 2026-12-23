@@ -34,7 +34,7 @@ public struct ChassisBackground: View {
     public init() {}
     public var body: some View {
         ZStack {
-            LinearGradient(stops: face.chassis.stops, startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: face.chassis.stops.gradient, startPoint: .top, endPoint: .bottom)
             if let g = face.chassis.grain { GrainView(spec: g) }
         }
         .ignoresSafeArea()

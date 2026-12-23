@@ -18,6 +18,7 @@ public struct LampStrip: View {
             .padding(.horizontal, 5).padding(.top, 3)
             .frame(maxHeight: .infinity, alignment: .top)
             .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -34,11 +35,16 @@ public struct LED: View {
         self.color = color; self.lit = lit; self.size = size; self.bezel = bezel
     }
     public var body: some View {
-        let off = bezel && face.light ? Color.hex(0x4a4744) : face.ledOff
+        let off = bezel && face.light && !face.highContrast ? Color.hex(0x4a4744) : face.ledOff
         Circle().fill(lit ? color : off).frame(width: size, height: size)
             .shadow(color: lit ? color.opacity(0.85) : .clear, radius: 3)
             .overlay(Circle().fill(Color.clear.shadow(.inner(color: .black(lit ? 0 : 0.5), radius: 0.5, y: 0.5))))
-            .overlay { if bezel { Circle().stroke(Color.black.opacity(0.6), lineWidth: 1.5).padding(-0.75) } }
+            .overlay {
+                // Increased Contrast: a ring in the face's strongest ink, so lit and unlit both show on any key
+                if face.highContrast { Circle().stroke(face.ink.ledRing.color, lineWidth: 1).padding(-0.5) }
+                else if bezel { Circle().stroke(Color.black.opacity(0.6), lineWidth: 1.5).padding(-0.75) }
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -50,16 +56,16 @@ struct PulsingLED: View {
     /// Offscreen renders only: the pulse at this brightness (0…1) instead of moving.
     static var frozen: Double? = nil
 
+    /// The pulse, 0…1, at a moment: one breath every 1.1 s.
+    static func phase(_ at: Date) -> Double { (sin(at.timeIntervalSinceReferenceDate * 2 * .pi / 1.1) + 1) / 2 }
+
     var body: some View {
         if still {
             LED(color: color)
         } else if let f = Self.frozen {
             LED(color: color).opacity(0.25 + 0.75 * f)
         } else {
-            TimelineView(.animation) { ctx in
-                let phase = (sin(ctx.date.timeIntervalSinceReferenceDate * 2 * .pi / 1.1) + 1) / 2
-                LED(color: color).opacity(0.25 + 0.75 * phase)
-            }
+            TimelineView(.animation) { ctx in LED(color: color).opacity(0.25 + 0.75 * Self.phase(ctx.date)) }
         }
     }
 }
@@ -81,21 +87,27 @@ struct FailingLED: View {
     }
 }
 
-/// A key's symbol lit like an LED and pulsing while something is under way (the refresh arrow while updating).
+/// A key's symbol lit like an LED and pulsing while something is under way (the refresh arrow while updating). With Reduce
+/// motion it stays lit instead.
 public struct PulsingSymbol: View {
     public let name: String
     public var size: CGFloat = 10
     public var color: Color = FaceTheme.ledOn
+    @Environment(\.accessibilityReduceMotion) private var still
     public init(name: String, size: CGFloat = 10, color: Color = FaceTheme.ledOn) {
         self.name = name; self.size = size; self.color = color
     }
+    private func symbol(_ phase: Double) -> some View {
+        Image(systemName: name).font(.system(size: size, weight: .bold))
+            .foregroundStyle(color)
+            .shadow(color: color.opacity(0.85), radius: 3)
+            .opacity(0.3 + 0.7 * phase)
+    }
     public var body: some View {
-        TimelineView(.animation) { ctx in
-            let phase = (sin(ctx.date.timeIntervalSinceReferenceDate * 2 * .pi / 1.1) + 1) / 2
-            Image(systemName: name).font(.system(size: size, weight: .bold))
-                .foregroundStyle(color)
-                .shadow(color: color.opacity(0.85), radius: 3)
-                .opacity(0.3 + 0.7 * phase)
+        if still || PulsingLED.frozen != nil {
+            symbol(PulsingLED.frozen.flatMap { still ? nil : $0 } ?? 1)
+        } else {
+            TimelineView(.animation) { ctx in symbol(PulsingLED.phase(ctx.date)) }
         }
     }
 }

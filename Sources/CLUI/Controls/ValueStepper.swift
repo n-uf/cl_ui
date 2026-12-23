@@ -12,6 +12,7 @@ public struct ValueStepper: View {
     public let values: [String]
     public let down: () -> Void
     public let up: () -> Void
+    @Environment(\.settingsRowLabel) private var row
 
     public init(text: String, values: [String], down: @escaping () -> Void, up: @escaping () -> Void) {
         self.text = text; self.values = values; self.down = down; self.up = up
@@ -25,12 +26,12 @@ public struct ValueStepper: View {
     public var body: some View {
         HStack(spacing: Self.gap) {
             Button(action: down) { Image(systemName: "minus").font(.system(size: 9, weight: .bold)).frame(width: 8) }
-                .accessibilityLabel("Less")
+                .accessibilityLabel(row.map { "Less: \($0)" } ?? "Less").accessibilityValue(text)
             // sized by the widest value (hidden), the value drawn over it at that width
             DisplayWindow(text: Self.widest(values + [text])).hidden()
                 .overlay(alignment: .leading) { DisplayWindow(text: text, fill: true) }
             Button(action: up) { Image(systemName: "plus").font(.system(size: 9, weight: .bold)).frame(width: 8) }
-                .accessibilityLabel("More")
+                .accessibilityLabel(row.map { "More: \($0)" } ?? "More").accessibilityValue(text)
         }
         .buttonStyle(PillButtonStyle(tint: nil, compact: true))
     }

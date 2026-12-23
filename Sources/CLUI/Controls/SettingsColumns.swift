@@ -14,10 +14,6 @@ public struct InSettingsColumn<Content: View>: View {
     public var body: some View { content(width) }
 }
 
-/// Settings cards in groups, a group per column, in reading order: as many columns as fit (each 340–460 pt,
-/// never stretched). When there are fewer columns than groups, the later groups stack in the last column, or, for
-/// two columns, the `two` arrangement when one is given; with one column everything follows in order. Extra width
-/// stays empty rather than widening cards.
 /// A printed label at the top of a settings column: what its cards are about ("How usage looks").
 public struct ColumnHead: View {
     public let text: String
@@ -27,13 +23,19 @@ public struct ColumnHead: View {
     }
     public var body: some View {
         Text(text).font(.system(size: 9.5, weight: .bold)).tracking(1.6).textCase(.uppercase)
-            .foregroundStyle(face.active ? FaceTheme.led.opacity(face.light ? 1 : 0.9) : Color.secondary)
+            .foregroundStyle(face.highContrast ? face.link : face.active ? FaceTheme.led.opacity(face.light ? 1 : 0.9) : Color.secondary)
             .fixedSize(horizontal: false, vertical: true)          // whole, on a second line if it must: never cut or shrunk
             .frame(maxWidth: .infinity, alignment: .leading)
+            .cutLabelWatch(text, font: .system(size: 9.5, weight: .bold), tracking: 1.6, uppercase: true)
+            .accessibilityAddTraits(.isHeader)
             .padding(.leading, 4).padding(.top, 2).padding(.bottom, -3)
     }
 }
 
+/// Settings cards in groups, a group per column, in reading order: as many columns as fit (each 340–460 pt,
+/// never stretched). When there are fewer columns than groups, the later groups stack in the last column, or, for
+/// two columns, the `two` arrangement when one is given; with one column everything follows in order. Extra width
+/// stays empty rather than widening cards.
 public struct SettingsColumns: View {
     public let width: CGFloat
     public let groups: [[AnyView]]

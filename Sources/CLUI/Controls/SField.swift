@@ -20,6 +20,7 @@ public struct SField: View {
     @State private var problem: String?
     @FocusState private var focused: Bool
     @Environment(\.face) private var face
+    @Environment(\.settingsRowLabel) private var row
 
     public init(placeholder: String, text: Binding<String>, width: CGFloat? = 180, mono: Bool = false,
                 transform: @escaping (String) -> String = { $0 }, commit: ((String) -> String?)? = nil, cancel: (() -> Void)? = nil) {
@@ -38,6 +39,7 @@ public struct SField: View {
             }))
                 .textFieldStyle(.plain).font(mono ? .system(size: 12, design: .monospaced) : .system(size: 12.5))
                 .foregroundStyle(face.text)
+                .accessibilityLabel(row ?? placeholder)
                 .focused($focused)
                 .onSubmit(finish)
                 .onExitCommand(perform: undo)
@@ -46,8 +48,8 @@ public struct SField: View {
                 .padding(.vertical, 3)
                 .overlay(alignment: .bottom) {
                     VStack(spacing: 0) {
-                        Rectangle().fill(lineColor ?? (face.light ? Color.black(0.35) : Color.black(0.5))).frame(height: 1)
-                        Rectangle().fill(face.light ? Color.white(0.6) : Color.white(0.04)).frame(height: 1)
+                        Rectangle().fill(lineColor ?? (face.highContrast ? face.hairline : face.light ? Color.black(0.35) : Color.black(0.5))).frame(height: 1)
+                        Rectangle().fill(face.highContrast ? Color.clear : face.light ? Color.white(0.6) : Color.white(0.04)).frame(height: 1)
                     }
                     .offset(y: 2)
                 }

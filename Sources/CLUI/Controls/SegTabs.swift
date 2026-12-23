@@ -26,6 +26,11 @@ public enum SegTabsLook {
     public static let idle = Color(red: 0x9A / 255, green: 0x9A / 255, blue: 0xA0 / 255)
     public static let hover = Color(red: 0xD4 / 255, green: 0xD4 / 255, blue: 0xD8 / 255)
     public static let selected = Color.white
+
+    // Increased Contrast: an opaque dark track on every face, its idle labels light, the chosen plate outlined
+    public static let strongTrack = TokenColor.hex(0x1c1c1e), strongRing = TokenColor.hex(0x98989d)
+    public static let strongPlate = TokenColor.hex(0x3a3a3d), strongPlateRing = TokenColor.white
+    public static let strongIdle = TokenColor.hex(0xd6d6db)
 }
 
 /// Tabs in the look of the cl_audit site's (SegTabsLook): equal segments across the full width on a recessed track, the
@@ -39,6 +44,8 @@ public struct SegTabs<Value: Hashable>: View {
     /// What each tab is wrapped in (the app's pointing hand over a tab: it has the cursor machinery, the look has none).
     public var decorate: (AnyView) -> AnyView = { $0 }
     @State private var hovered: Value?
+    @Environment(\.face) private var face
+    @Environment(\.controlState) private var state
 
     public init(options: [Value], selection: Binding<Value>, title: @escaping (Value) -> String,
                 decorate: @escaping (AnyView) -> AnyView = { $0 }) {
@@ -56,19 +63,21 @@ public struct SegTabs<Value: Hashable>: View {
         let minWidth = segmentMinWidth
         HStack(spacing: 0) {
             ForEach(options, id: \.self) { o in
-                let on = o == selection
+                let on = o == selection, lit = state.map { $0 == .hover } ?? (hovered == o)
                 decorate(AnyView(
                     Button { selection = o } label: {
                         Text(title(o))
                             .font(.system(size: SegTabsLook.fontSize, weight: .medium))
                             .lineLimit(1).fixedSize()
-                            .foregroundColor(on ? SegTabsLook.selected : hovered == o ? SegTabsLook.hover : SegTabsLook.idle)
+                            .foregroundColor(on ? SegTabsLook.selected : lit ? SegTabsLook.hover : face.highContrast ? SegTabsLook.strongIdle.color : SegTabsLook.idle)
                             .frame(minWidth: minWidth, maxWidth: .infinity)
                             .frame(height: SegTabsLook.segmentHeight)
-                            .background { if on { SegPlate() } }
+                            .cutLineWatch(title(o), font: .system(size: SegTabsLook.fontSize, weight: .medium))
+                            .background { if on { SegPlate(strong: face.highContrast) } }
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .controlFeedback(radius: SegTabsLook.plateRadius, brightens: false)
                 ))
                 .onHover { inside in hovered = inside ? o : (hovered == o ? nil : hovered) }
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -78,19 +87,28 @@ public struct SegTabs<Value: Hashable>: View {
         .frame(maxWidth: .infinity)
         .background {
             let shape = RoundedRectangle(cornerRadius: SegTabsLook.trackRadius, style: .continuous)
-            shape.fill(SegTabsLook.track)
-                .overlay(shape.strokeBorder(SegTabsLook.trackRing, lineWidth: 1))
-                .overlay(shape.strokeBorder(LinearGradient(colors: [SegTabsLook.trackInset, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)), lineWidth: 1.5))
+            if face.highContrast {
+                shape.fill(SegTabsLook.strongTrack.color).overlay(shape.strokeBorder(SegTabsLook.strongRing.color, lineWidth: 1))
+            } else {
+                shape.fill(SegTabsLook.track)
+                    .overlay(shape.strokeBorder(SegTabsLook.trackRing, lineWidth: 1))
+                    .overlay(shape.strokeBorder(LinearGradient(colors: [SegTabsLook.trackInset, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)), lineWidth: 1.5))
+            }
         }
     }
 }
 
 /// SegTabs' lit plate.
 private struct SegPlate: View {
+    var strong = false
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: SegTabsLook.plateRadius, style: .continuous)
-        shape.fill(LinearGradient(colors: [SegTabsLook.plateTop, SegTabsLook.plateBottom], startPoint: .top, endPoint: .bottom))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [SegTabsLook.plateEdge, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25)), lineWidth: 1))
-            .shadow(color: SegTabsLook.plateShadow, radius: 1.5, y: 1)
+        if strong {
+            shape.fill(SegTabsLook.strongPlate.color).overlay(shape.strokeBorder(SegTabsLook.strongPlateRing.color, lineWidth: 1))
+        } else {
+            shape.fill(LinearGradient(colors: [SegTabsLook.plateTop, SegTabsLook.plateBottom], startPoint: .top, endPoint: .bottom))
+                .overlay(shape.strokeBorder(LinearGradient(colors: [SegTabsLook.plateEdge, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25)), lineWidth: 1))
+                .shadow(color: SegTabsLook.plateShadow, radius: 1.5, y: 1)
+        }
     }
 }

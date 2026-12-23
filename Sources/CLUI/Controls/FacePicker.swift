@@ -6,8 +6,9 @@ import SwiftUI
 /// A small picture of a face: its chassis, a key, a display window and a meter.
 struct FacePicture: View {
     let face: Face
+    @Environment(\.face) private var around
     var body: some View {
-        let t = face.theme
+        let t = FaceTheme.of(face, highContrast: around.highContrast)
         ZStack(alignment: .topLeading) {
             RaisedShape(finish: Finish(stops: t.module.stops, grain: t.module.grain, hi: t.module.hi, lo: t.module.lo, ring: t.module.ring), radius: 4)
             HStack(spacing: 6) {
@@ -24,11 +25,11 @@ struct FacePicture: View {
         }
         .frame(height: 44)
         .environment(\.face, t)
+        .accessibilityHidden(true)
     }
 }
 
-/// Settings ▸ General ▸ Face: a picture of each face over its key; the chosen one latched. `chosen` is the app's (its
-/// FacePrefs: FacePrefsPicker).
+/// Settings ▸ General ▸ Face: a picture of each face over its key; the chosen one latched. `chosen` is the app's.
 public struct FacePicker: View {
     @Binding public var chosen: Face
     @Environment(\.face) private var face
@@ -50,8 +51,10 @@ public struct FacePicker: View {
                     .background { if on { WellShape(well: face.win, radius: 6) } }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(PressableKey())
+                .buttonStyle(PressableKey(radius: 6))
                 .help(f == .silver ? "Silver: a light face; the window takes the Mac's light appearance" : "\(f.title) face")
+                .accessibilityLabel("\(f.title) face")
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }

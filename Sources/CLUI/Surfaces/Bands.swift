@@ -64,11 +64,11 @@ public enum SplitAmber {
     /// The band's fill and lines, the header's hairline.
     public static let base = Color.hex(0xf59e0b)
     /// The band's headline.
-    public static func headline(_ f: FaceTheme) -> Color { f.light ? .hex(0xa85f00) : .hex(0xfbbf24) }
+    public static func headline(_ f: FaceTheme) -> Color { f.highContrast ? f.caution : f.light ? .hex(0xa85f00) : .hex(0xfbbf24) }
     /// The band's two lines under it.
-    public static func sub(_ f: FaceTheme) -> Color { f.light ? f.muted : .hex(0xb4b1ab) }
+    public static func sub(_ f: FaceTheme) -> Color { f.light || f.highContrast ? f.muted : .hex(0xb4b1ab) }
     /// The linked line on the card, the menu bar row and the Dock panel.
-    public static func link(_ f: FaceTheme) -> Color { f.light ? .hex(0xa85f00) : .hex(0xf5b54a) }
+    public static func link(_ f: FaceTheme) -> Color { f.highContrast ? f.caution : f.light ? .hex(0xa85f00) : .hex(0xf5b54a) }
 }
 
 /// A rectangle with only its top corners rounded (continuous enough at a panel's 4–10 pt radius): macOS 13 has no

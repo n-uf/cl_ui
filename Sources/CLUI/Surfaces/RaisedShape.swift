@@ -9,7 +9,7 @@ struct GrainView: View {
     private static var cache: [GrainSpec: NSImage] = [:]
 
     var body: some View {
-        Image(nsImage: Self.image(spec)).resizable(resizingMode: .tile)
+        Image(nsImage: Self.image(spec)).resizable(resizingMode: .tile).accessibilityHidden(true)
     }
 
     static func image(_ s: GrainSpec) -> NSImage {
@@ -41,17 +41,17 @@ public struct RaisedShape: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let outer = RoundedRectangle(cornerRadius: radius + 1, style: .continuous)
         ZStack {
-            if let edge = finish.edge { outer.fill(edge).padding(-1).offset(y: pressed ? 1 : 2) }
-            if let ring = finish.ring { outer.fill(ring).padding(-1) }
-            shape.fill(LinearGradient(stops: finish.stops, startPoint: .top, endPoint: .bottom))
+            if let edge = finish.edge { outer.fill(edge.color).padding(-1).offset(y: pressed ? 1 : 2) }
+            if let ring = finish.ring { outer.fill(ring.color).padding(-1) }
+            shape.fill(LinearGradient(stops: finish.stops.gradient, startPoint: .top, endPoint: .bottom))
             if let g = finish.grain { GrainView(spec: g).clipShape(shape) }
             // the bevel: a light top edge and a dark bottom edge, following the corners
-            shape.strokeBorder(finish.hi, lineWidth: 1)
+            shape.strokeBorder(finish.hi.color, lineWidth: 1)
                 .mask(VStack(spacing: 0) { Rectangle().frame(height: radius + 1); Spacer(minLength: 0) })
-            shape.strokeBorder(finish.lo, lineWidth: 1)
+            shape.strokeBorder(finish.lo.color, lineWidth: 1)
                 .mask(VStack(spacing: 0) { Spacer(minLength: 0); Rectangle().frame(height: radius + 1) })
         }
         .compositingGroup()
-        .shadow(color: finish.shadow, radius: finish.shadowRadius, y: finish.shadowY)
+        .shadow(color: finish.shadow.color, radius: finish.shadowRadius, y: finish.shadowY)
     }
 }

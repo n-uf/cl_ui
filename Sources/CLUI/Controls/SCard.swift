@@ -67,18 +67,26 @@ struct SectionHeader: View {
     /// No space under the line: a sentence follows it (SCard `line`).
     var tight = false
     @Environment(\.face) private var face
+    private static var font: Font { .system(size: 9.5, weight: .semibold) }
+    private static var tracking: CGFloat { 9.5 * 0.16 }
 
     var body: some View {
         HStack(spacing: 8) {
-            if inBand {
-                Text(title).font(.system(size: 9.5, weight: .semibold)).tracking(9.5 * 0.16).textCase(.uppercase)
-                    .foregroundStyle(face.light ? Color.hex(0x8a4b00) : Color.hex(0xffe3b0)).lineLimit(1).fixedSize()
-            } else {
-                Printed(text: title)
+            // the title takes the room it needs before the line does; too long for the card, it goes on to a second line, whole
+            Group {
+                if inBand {
+                    Text(title).font(Self.font).tracking(Self.tracking).textCase(.uppercase)
+                        .foregroundStyle(face.light ? Color.hex(0x8a4b00) : Color.hex(0xffe3b0)).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Printed(text: title, wraps: true)
+                }
             }
-            if let info { InfoDot(text: info) }
+            .cutLabelWatch(title, font: Self.font, tracking: Self.tracking, uppercase: true)
+            .accessibilityAddTraits(.isHeader)
+            .layoutPriority(1)
+            if let info { InfoDot(text: info).environment(\.settingsRowLabel, title.isEmpty ? nil : title) }
             if inBand {
-                Rectangle().fill(SplitAmber.base.opacity(face.light ? 0.45 : 0.25)).frame(minWidth: 12).frame(height: 1)
+                Rectangle().fill(SplitAmber.base.opacity(face.highContrast ? 1 : face.light ? 0.45 : 0.25)).frame(minWidth: 12).frame(height: 1)
             } else {
                 EngravedRule(dark: face.light ? .black(0.28) : nil).frame(minWidth: 12)
             }

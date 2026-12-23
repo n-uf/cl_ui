@@ -49,13 +49,13 @@ public struct SRow<Control: View>: View {
         VStack(spacing: 0) {
             if !first { EngravedRule() }
             if stacked {
-                VStack(alignment: .leading, spacing: 6) { watchedTitle; control }
+                VStack(alignment: .leading, spacing: 6) { watchedTitle; control.environment(\.settingsRowLabel, label) }
                     .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 LabelRowLayout(need: need) {
                     watchedTitle
-                    control
+                    control.environment(\.settingsRowLabel, label)
                 }
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                 .background(alignment: .topLeading) { natural }
@@ -69,7 +69,7 @@ public struct SRow<Control: View>: View {
         HStack(spacing: 5) {
             Text(label).font(Self.labelFont).foregroundStyle(face.soft)
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            if let info { InfoDot(text: info, picture: picture) }
+            if let info { InfoDot(text: info, picture: picture).environment(\.settingsRowLabel, label) }
         }
     }
 

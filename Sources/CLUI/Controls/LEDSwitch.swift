@@ -18,7 +18,7 @@ public struct LEDSwitchStyle: ToggleStyle {
 
 /// The one on/off key (SSwitch, the dashboard cards' switches, every Toggle with .smallSwitch()). While a change is
 /// under way it takes no clicks and its LED pulses: green turning on, red turning off. A failed change blinks red
-/// twice. Not faded while busy: it's busy, not unavailable.
+/// twice. Not faded while busy: it's busy, not unavailable. In a settings row a screen reader calls it by the row's label.
 public struct LEDSwitchKey: View {
     public let on: Bool
     /// Working on a change: the colour the LED pulses in (FaceTheme.changing(to:)).
@@ -26,6 +26,7 @@ public struct LEDSwitchKey: View {
     public var failing = false
     public let action: () -> Void
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.settingsRowLabel) private var row
 
     public init(on: Bool, pulse: Color? = nil, failing: Bool = false, action: @escaping () -> Void) {
         self.on = on; self.pulse = pulse; self.failing = failing; self.action = action
@@ -33,7 +34,8 @@ public struct LEDSwitchKey: View {
 
     public var body: some View {
         Button(action: action) {
-            KeyLook(pressed: on, height: 22, radius: 4, hPad: 0) {
+            // held, not pressed: on, the key shows its down face and stays level with everything beside it
+            KeyLook(held: on, height: 22, radius: 4, hPad: 0) {
                 Group {
                     if failing {
                         FailingLED()
@@ -49,17 +51,10 @@ public struct LEDSwitchKey: View {
         .buttonStyle(.plain)
         .allowsHitTesting(pulse == nil && !failing)
         .opacity(enabled || pulse != nil || failing ? 1 : 0.45)
+        .accessibilityLabel(row ?? "Switch")
         .accessibilityValue(failing ? "didn't change" : pulse != nil ? "changing" : on ? "on" : "off")
+        .controlFeedback(radius: 4)
     }
-}
-
-extension FaceTheme {
-    /// The amber of an LED waiting on something (a sign-in under way, an expired one).
-    public static let ledAmber = Color(.sRGB, red: 1, green: 178 / 255, blue: 74 / 255, opacity: 1)
-    /// The red of an LED turning something off, or of a change that failed.
-    public static let ledRed = Color(.sRGB, red: 1, green: 86 / 255, blue: 86 / 255, opacity: 1)
-    /// The colour a switch's LED pulses in while it changes: green turning on, red turning off.
-    public static func changing(to on: Bool) -> Color { on ? ledOn : ledRed }
 }
 
 /// A radio choice's mark: a small LED, lit orange when chosen.
