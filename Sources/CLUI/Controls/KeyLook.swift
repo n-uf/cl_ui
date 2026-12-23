@@ -3,7 +3,7 @@
 import AppKit
 import SwiftUI
 
-public enum KeyKind { case plain, page, primary }
+public enum KeyKind: String, CaseIterable, Sendable { case plain, page, primary }
 
 /// The face of a key, around any content: up, pressed, or latched (held down, its strip lit).
 public struct KeyLook<Content: View>: View {
@@ -22,6 +22,7 @@ public struct KeyLook<Content: View>: View {
     public var squeeze = false
     @ViewBuilder let content: Content
     @Environment(\.face) private var face
+    @Environment(\.controlState) private var state
 
     public init(kind: KeyKind = .plain, pressed: Bool = false, latched: Bool = false, held: Bool = false, lamp: Color = FaceTheme.led,
                 lampLit: Bool = true, height: CGFloat = 24, radius: CGFloat = 3, hPad: CGFloat = 10, squeeze: Bool = false,
@@ -31,6 +32,7 @@ public struct KeyLook<Content: View>: View {
     }
 
     public var body: some View {
+        let pressed = pressed || state == .pressed
         let down = pressed || latched || held
         let finish: Finish = {
             switch kind {
@@ -39,7 +41,8 @@ public struct KeyLook<Content: View>: View {
             case .primary: return face.primary
             }
         }()
-        let legend: Color = kind == .primary ? .hex(0x232323) : kind == .page ? (latched && !face.light ? .white : face.pageLegend) : face.legend
+        let legend: Color = kind == .primary ? face.ink.primaryLegend.color
+            : kind == .page ? (latched && !face.light ? .white : face.pageLegend) : face.legend
         content
             .font(.system(size: 10, weight: .semibold))
             .tracking(1)
@@ -52,18 +55,38 @@ public struct KeyLook<Content: View>: View {
             .padding(.top, kind == .primary ? 2.5 : 0)     // a latched key's legend stays centred, like its neighbours
             .frame(maxWidth: squeeze ? .infinity : nil)   // a cut-short legend: the key still as wide as its place
             .frame(height: height)
+            .labelEdgeWatch("(a key)")
             .background(RaisedShape(finish: finish, radius: radius, pressed: down))
             .overlay { if latched { LampStrip(color: lamp, lit: lampLit) } else if kind == .primary { LampStrip(color: lamp).padding(.horizontal, 1) } }
             // only a key being pressed moves; a latched key stays level (its darker face and lit strip say "on"),
-            // so keys, displays and strips in a row keep one centre line. The hard edge is drawn outside the frame.
-            .offset(y: pressed ? 1 : 0)
+            // so keys, displays and strips in a row keep one centre line. Half a point: no control moves further than that, whatever
+            // is done to it. The hard edge is drawn outside the frame.
+            .offset(y: pressed ? 0.5 : 0)
     }
 }
 
-/// A plain button whose label draws its own key; it only adds the hand cursor area.
+/// A plain button whose label draws its own key; it adds the hand cursor area, the pointer's touch of light and the focus ring.
 public struct PressableKey: ButtonStyle {
+    /// The key's corner radius, for the focus ring.
+    public var radius: CGFloat = RadiusScale.key
     public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
-        configuration.label.brightness(configuration.isPressed ? -0.04 : 0).contentShape(Rectangle())
+    public init(radius: CGFloat) { self.radius = radius }
+    public func makeBody(configuration: Configuration) -> some View { Key(configuration: configuration, radius: radius) }
+
+    private struct Key: View {
+        let configuration: Configuration
+        let radius: CGFloat
+        @State private var hover = false
+        @Environment(\.isEnabled) private var enabled
+        @Environment(\.isFocused) private var focused
+        @Environment(\.controlState) private var state
+        var body: some View {
+            let lit = enabled && (state.map { $0 == .hover } ?? hover)
+            configuration.label
+                .brightness(configuration.isPressed || state == .pressed ? -0.04 : lit ? 0.03 : 0)
+                .contentShape(Rectangle())
+                .onHover { hover = $0 }
+                .clFocusRing(radius: radius, focused: focused)
+        }
     }
 }

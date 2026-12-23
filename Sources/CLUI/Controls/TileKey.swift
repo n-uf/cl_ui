@@ -24,6 +24,9 @@ public struct TileKey<Content: View>: View {
             .background(RaisedShape(finish: selected ? face.keyDown : face.key, radius: 4, pressed: selected))
             .overlay { if selected { LampStrip() } }
             .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            .controlFeedback(radius: 4)
     }
 }
 
@@ -31,8 +34,9 @@ public struct TileKey<Content: View>: View {
 public struct TileText: View {
     public let title: String
     public let sub: String
-    /// A light before the name (the app's: a profile's ProfileLED); nil for none (the General and New profile tiles).
+    /// A light before the name (the app's: a profile's light); nil for none (the General and New profile tiles).
     public var lamp: AnyView? = nil
+    @Environment(\.face) private var face
     public init(title: String, sub: String, lamp: AnyView? = nil) {
         self.title = title; self.sub = sub; self.lamp = lamp
     }
@@ -40,9 +44,9 @@ public struct TileText: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 if let lamp { lamp }
-                Text(title).font(.system(size: 10.5, weight: .bold)).tracking(1).textCase(.uppercase).lineLimit(1)
+                Text(title).font(.system(size: 10.5, weight: .bold)).tracking(1).textCase(.uppercase).lineLimit(1).labelEdgeWatch(title)
             }
-            Text(sub).font(.system(size: 10.5)).opacity(0.65).lineLimit(1)
+            Text(sub).font(.system(size: 10.5)).opacity(face.highContrast ? 0.9 : 0.65).lineLimit(1).labelEdgeWatch(sub)
         }
         .fixedSize()
     }

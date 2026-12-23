@@ -27,6 +27,8 @@ public struct PillButtonStyle: ButtonStyle {
         let sentence: Bool
         @State private var hover = false
         @Environment(\.isEnabled) private var enabled
+        @Environment(\.isFocused) private var focused
+        @Environment(\.controlState) private var state
 
         var body: some View {
             KeyLook(kind: primary ? .primary : .plain, pressed: configuration.isPressed,
@@ -39,10 +41,11 @@ public struct PillButtonStyle: ButtonStyle {
                     else { configuration.label }
                 }
             }
-            .brightness(hover && enabled ? 0.03 : 0)
+            .brightness((state.map { $0 == .hover } ?? hover) && enabled ? 0.03 : 0)
             .opacity(enabled ? 1 : 0.45)
             .contentShape(Rectangle())
             .onHover { hover = $0 }
+            .clFocusRing(radius: compact ? 3 : 4, focused: focused)
         }
     }
 }
