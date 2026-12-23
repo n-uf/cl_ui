@@ -19,16 +19,26 @@ public struct UsageMeterValue: Hashable, Sendable {
     }
 
     /// The lit share, 0…1.
-    var share: CGFloat { CGFloat(min(max(percent ?? 0, 0), 100)) / 100 }
+    var share: CGFloat { MeterNumber.share(percent ?? 0) }
 
     /// How many of `count` segments are lit: the nearest number, but anything above 0 lights the first (3 % never reads as nothing).
     func lit(of count: Int) -> Int { share > 0 ? max(1, Int((share * CGFloat(count)).rounded())) : 0 }
 
     /// "38%", with "old numbers" and the window's share when they apply.
     public var spoken: String {
-        [percent.map { "\(Int($0.rounded()))%" } ?? "no number", stale ? "old numbers" : nil,
-         elapsed.map { "\(Int($0.rounded()))% of the window gone" }].compactMap { $0 }.joined(separator: ", ")
+        [percent.flatMap(MeterNumber.said) ?? "no number", stale ? "old numbers" : nil,
+         elapsed.flatMap(MeterNumber.said).map { "\($0) of the window gone" }].compactMap { $0 }.joined(separator: ", ")
     }
+}
+
+/// The percents the meters are given, drawn and said. One that is no number (0/0, 1/0) is drawn as nothing and never said.
+enum MeterNumber {
+    /// 0…1 along a bar.
+    static func share(_ percent: Double) -> CGFloat { percent.isFinite ? CGFloat(min(max(percent, 0), 100)) / 100 : 0 }
+    /// "38%", or nil for no number (or one no whole number holds).
+    static func said(_ percent: Double) -> String? { Int(exactly: percent.rounded()).map { "\($0)%" } }
+    /// Where a tick `tick` wide has its middle at `share` of a bar `width` wide: inside the bar's ends, also in a bar narrower than it.
+    static func x(_ share: CGFloat, tick: CGFloat, in width: CGFloat) -> CGFloat { min(max(width * share, tick / 2), max(width - tick / 2, tick / 2)) }
 }
 
 public struct UsageMeterBar: View {
@@ -61,7 +71,7 @@ public struct UsageMeterBar: View {
             }
         }
         .frame(height: height)
-        .overlay { if let e = value.elapsed { ElapsedTick(elapsed: e, barHeight: height) } }
+        .overlay { if let e = value.elapsed, e.isFinite { ElapsedTick(elapsed: e, barHeight: height) } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(value.name)
         .accessibilityValue(value.spoken)
@@ -110,9 +120,7 @@ struct ElapsedTick: View {
     static let width: CGFloat = 1.5
     static func height(forBar h: CGFloat) -> CGFloat { h + (h < 4 ? 3 : 4) }
     /// Its place along a bar `width` wide, kept inside the bar's ends.
-    static func x(_ elapsed: Double, in width: CGFloat) -> CGFloat {
-        min(max(width * CGFloat(min(max(elapsed, 0), 100)) / 100, Self.width / 2), max(width - Self.width / 2, Self.width / 2))
-    }
+    static func x(_ elapsed: Double, in width: CGFloat) -> CGFloat { MeterNumber.x(MeterNumber.share(elapsed), tick: Self.width, in: width) }
     @Environment(\.face) private var face
 
     var body: some View {

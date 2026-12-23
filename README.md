@@ -19,7 +19,7 @@ addresses takes a slot or a plain value; the app supplies it. Source only, no th
 | Library | What it is | Imports |
 |---|---|---|
 | `CLUITokens` | The look as values: `Face`, `FaceTheme`, the space, corner, type and motion scales, `LevelPalette`, `HatchSpec`, `TokenColor`. Links into a plug-in that has no SwiftUI. | AppKit, CoreGraphics, Foundation |
-| `CLUI` | The look as views, in four folders: `Surfaces`, `Primitives`, `Controls`, `Meters`. Brings `CLUITokens` with it. | SwiftUI, AppKit, Combine, Foundation |
+| `CLUI` | The look as views, in four folders: `Surfaces`, `Primitives`, `Controls`, `Meters`. Brings `CLUITokens` with it. | SwiftUI, AppKit, Foundation |
 | `cl_ui` | `CLUI` under the name the apps already import. | |
 
 A face is put on a window with `.face(.black)`. It follows the person's settings by itself: Increase contrast gives every face
@@ -43,7 +43,7 @@ macOS 13 or later on Apple silicon, Xcode's Swift toolchain, Swift 6 language mo
 
 ```bash
 scripts/lint.sh             # what the sources may import and must not contain; needs no Mac
-scripts/check-package.sh    # swift build, swift test, both libraries safe for an app extension, CLUITokens free of SwiftUI
+scripts/check-package.sh    # swift build, swift test, every library safe for an app extension, CLUITokens free of SwiftUI
 scripts/gallery.sh          # draws every main control in every face into .work/gallery/out, and the bench into .work/gallery/bench
 ```
 

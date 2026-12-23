@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The package as SwiftPM builds it, and what each library may be linked into:
 #   1. swift build and swift test
-#   2. both libraries built with -application-extension (no target has the flag itself: a package with unsafe flags can't be a
-#      dependency by version)
+#   2. every library (CLUITokens, CLUI and cl_ui over them) built with -application-extension (no target has the flag itself: a
+#      package with unsafe flags can't be a dependency by version)
 #   3. CLUITokens has no SwiftUI: not in its sources, not in its symbols, not in a plug-in linked with it alone
 # Leaves everything under .build and .work/package.
 set -euo pipefail
@@ -11,13 +11,19 @@ cd "$(dirname "$0")/.."
 
 ui_lint && echo "ok: the lint passes"
 swift build 2>&1 | tail -3; echo "ok: swift build"
-swift build --build-path .build/extension --target CLUI -Xswiftc -application-extension 2>&1 | tail -3
-echo "ok: CLUITokens and CLUI build with -application-extension"
+swift build --build-path .build/extension --target cl_ui -Xswiftc -application-extension 2>&1 | tail -3
+echo "ok: CLUITokens, CLUI and cl_ui build with -application-extension"
 
 work=.work/package; rm -rf "$work"; mkdir -p "$work"
 ui_tokens_build "$work" -O
-# (symbols of SwiftUI's own modules: SwiftUI, SwiftUICore)
-if nm "$work/libCLUITokens.a" 2>/dev/null | grep -E '7SwiftUI|11SwiftUICore|SwiftUI\.framework' | head; then echo "CLUITokens has SwiftUI symbols" >&2; exit 1; fi
+# (symbols of SwiftUI's own modules: SwiftUI, SwiftUICore. All of them are read before any is printed: a `head` in the test's own
+# pipeline ends it early, and under pipefail that reads as "none found")
+hits="$(nm "$work/libCLUITokens.a" 2>/dev/null | grep -E '7SwiftUI|11SwiftUICore|SwiftUI\.framework' || true)"
+if [ -n "$hits" ]; then
+  echo "CLUITokens has SwiftUI symbols:" >&2
+  printf '%s\n' "$hits" | head -n 10 >&2 || true
+  exit 1
+fi
 [ "$(nm "$work/libCLUITokens.a" 2>/dev/null | grep -c 'CLUITokens')" -gt 100 ] || { echo "nm read nothing of CLUITokens" >&2; exit 1; }
 echo "ok: no SwiftUI symbol in CLUITokens"
 

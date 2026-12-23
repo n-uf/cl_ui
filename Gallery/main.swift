@@ -268,7 +268,7 @@ struct Meter: View {
         }
 
         snapshot("15-focus", face: face) {
-            Caption(text: "CLFocusRing: keys, a switch, segments, a field")
+            Caption(text: "CLFocusRing: keys, a switch, segments, a field, a line field")
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     Button("Apply") {}.buttonStyle(.primaryKey())
@@ -278,6 +278,7 @@ struct Meter: View {
                 }
                 PillPicker(options: ["Std", "Black"], selection: .constant("Black"), title: { $0 })
                 WellField(placeholder: "Name", text: .constant("Sample"), takesFocus: false, cursor: .snapshot)
+                SField(placeholder: "Name", text: .constant("Sample"))
             }
             .controlState(.focused)
         }

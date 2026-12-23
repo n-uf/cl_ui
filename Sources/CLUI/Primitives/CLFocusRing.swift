@@ -9,6 +9,8 @@ public struct CLFocusRing: ViewModifier {
     /// Whether the control has the focus, where the control knows (a field with its own focus state); nil: the ring asks.
     public var focused: Bool?
     @FocusState private var own: Bool
+    /// The focus of what this is inside: a key drawn as a plain button's label never has it itself, its button does.
+    @Environment(\.isFocused) private var inherited
     @Environment(\.face) private var face
     @Environment(\.controlState) private var state
     @Environment(\.accessibilityReduceMotion) private var still
@@ -22,7 +24,7 @@ public struct CLFocusRing: ViewModifier {
         if let focused {
             content.overlay { ring(focused) }
         } else {
-            content.focused($own).overlay { ring(own) }
+            content.focused($own).overlay { ring(own || inherited) }
         }
     }
 

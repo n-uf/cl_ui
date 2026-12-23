@@ -60,6 +60,13 @@ import SwiftUI
 
     private static let moments: [(Bool, SSwitch.Moment)] = [(false, .changing(to: false)), (true, .changing(to: true)), (true, .failing), (false, .failed(why: "It could not be removed, since it is open")), (false, .changing(to: false))]
     private static func dot(_ s: String) -> AnyView { AnyView(Image(systemName: s)) }
+    private static func lineFields(_ state: CLControlState) -> AnyView {
+        AnyView(SCard(title: "Card") {
+            SRow(label: "Name", first: true) { SField(placeholder: "Name", text: .constant("Sample"), width: nil).labelEdgeWatch("[line field]") }
+            SRow(label: "Short name") { SField(placeholder: "Short name", text: .constant("S"), width: 60).labelEdgeWatch("[short field]") }
+        }
+        .controlState(state))
+    }
 
     public static let all: [Change] = [
         Change("a switch turned", steps: 3) { s in SSwitch(isOn: .constant(s % 2 == 1), on: "shown and alerted", off: "left out") },
@@ -95,6 +102,7 @@ import SwiftUI
         Change("numbers that get old", steps: 3) { s in UsageMeterBar(UsageMeterValue(name: "Week", percent: [40, 96, 40][s], tone: s == 1 ? .crimson : .green, stale: s == 2), style: .segments(12), height: 9) },
         Change("an age", steps: 3) { s in StaleAgeBadge(age: ["59m", "1h", "12d"][s]) },
         Change("a field", steps: 3) { s in WellField(placeholder: "Name", text: .constant(["", "Sample", "A longer sample"][s]), takesFocus: false, cursor: s == 1 ? .snapshotCaret : .snapshot) },
+        Change("a line field that gets the focus and gives it back", steps: 3) { s in lineFields(s == 1 ? .focused : .idle) },
         // every control on the sheet, from state to state
         Change("the pointer, a press, the focus, unavailable", steps: CLControlState.allCases.count) { s in Samples.sheet().controlState(CLControlState.allCases[s]) },
     ]

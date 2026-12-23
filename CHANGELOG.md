@@ -17,14 +17,16 @@ Two libraries, Swift 6, and a face for Increase contrast. `import cl_ui` stays; 
 - **Increase contrast.** `FaceTheme.of(_:highContrast:)`: outlines at 32% or more, plain plates, words at 4.5:1 or more, outlines and
   lamps at 3:1 or more. `.face(_:)` follows the person's setting; `.face(_:highContrast:)` sets it for a picture or a check.
 - **Reduce motion.** `PillPicker` and `PulsingSymbol` keep still. Movement comes from `FaceTheme.animation(_:reduceMotion:)`.
-- **Keyboard and screen reader.** `CLFocusRing` (`clFocusRing(radius:)`) on every control; a control in an `SRow` is named by the
-  row (`\.settingsRowLabel`); pickers say which choice is chosen; card titles and column heads are headings.
+- **Keyboard and screen reader.** `CLFocusRing` (`clFocusRing(radius:)`) on every control, `SField` and a `TileKey` in a plain button
+  among them; a control in an `SRow` is named by the row (`\.settingsRowLabel`); pickers say which choice is chosen; card titles and
+  column heads are headings.
 - **New surfaces and primitives.** `StaleHatch`, `StatusBanner`, `KbdBadge`, `CLWindowChrome` (`clWindowChrome(_:)`), `Printed(wraps:)`.
-- **New controls.** `WrapFlowLayout`, `TileGrid`, `SwatchRow`, `DotChoice`, `PreviewStrip`, `WrapChips`, `Feed`. `WellField` takes `width`,
+- **New controls.** `WrapFlowLayout`, `TileGrid`, `SwatchRow`, `DotChoice`, `PreviewStrip`, `WrapChips`. `WellField` takes `width`,
   `size`, `weight`, `secure`, `look`, `takesFocus` and `cursor` (a still for a picture, also `\.fieldCursor`), and has an
   `onCommit` form for settings pages.
 - **New meters**, plain values in: `UsageMeterBar` (`UsageMeterValue`), `PaceBar`, `PaceTick`, `PaceBadge`, `StaleIcon`, `StaleAgeBadge`,
-  `ProviderChip`, `EmptyStateView`, `DoctorRow`.
+  `ProviderChip`, `EmptyStateView`, `DoctorRow`. A number that isn't one (NaN, infinite) reads as "no number". `StaleIcon.image` takes
+  the colour of its exclamation mark.
 - **Labels.** Card titles, column heads, segments, tabs, tiles and keys are watched too: `cutLineWatch`, `labelEdgeWatch`,
   `cutLabelWatch(…tracking:uppercase:)`, `collectingCutLabels(edges:)`, `collectingLabelFrames`. A card's title that is too long for
   the card goes on to a second line.
@@ -38,8 +40,10 @@ Compatibility with 26.12.1. Every public type, initialiser and environment value
 - `Finish`, `Well` and `GrainSpec` hold token values: a field read as a SwiftUI colour needs `.color` (`theme.module.hi.color`), and
   `stops` needs `.gradient`. Built from literals (`.hex(…)`, `.white(0.1)`, `.black`) they read as before.
 - The colours of `FaceTheme` are computed from `theme.ink`: they read and set as before.
-- An app module that has its own public `PaceTick`, `Feed`, `SwatchRow`, `DotChoice`, `PreviewStrip` or `WrapChips` in a module of its own
-  makes that name ambiguous where both are imported: delete the app's copy. `Feed` here is on the main actor.
+- An app module that has its own public `PaceTick`, `SwatchRow`, `DotChoice`, `PreviewStrip` or `WrapChips` in a module of its own
+  makes that name ambiguous where both are imported: delete the app's copy.
+- A row whose control is a `WrapFlowLayout` with an item wider than the room beside the label puts it under the label, as it does any
+  control that can't get that narrow.
 - The sources are in folders: a script that reads `Sources/*.swift` finds nothing; use `ui_sources`.
 - `SSwitch` with words for both states is as wide as its widest words.
 

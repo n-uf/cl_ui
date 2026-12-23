@@ -1,7 +1,7 @@
 cl_ui: the look of the cl_* apps (cl_audit, cl_quick): tokens, shapes, controls, settings parts and meters, as SwiftUI and AppKit
 views. Two libraries: `CLUITokens` (the look as values, no SwiftUI) and `CLUI` over it; the apps write `import cl_ui`. See README.md.
 
-- Look only. `CLUITokens` imports AppKit, CoreGraphics and Foundation; `CLUI` imports SwiftUI, AppKit, Combine, Foundation and
+- Look only. `CLUITokens` imports AppKit, CoreGraphics and Foundation; `CLUI` imports SwiftUI, AppKit, Foundation and
   `CLUITokens`; nothing else: no cl_kit module, no app module. It names no app, never logs, and has no preferences (`UserDefaults`,
   `@AppStorage`), no files (`FileManager`), no processes (`Process`, `NSWorkspace`), no notifications (`NotificationCenter`) and no
   `#if` check flags. `scripts/modules.sh` lints this before every build (`ui_lint`), and `scripts/lint.sh` proves the lint on planted
@@ -18,7 +18,8 @@ views. Two libraries: `CLUITokens` (the look as values, no SwiftUI) and `CLUI` o
   only re-exports CLUI) and `scripts/modules.sh` (modules `CLUITokens` and `cl_ui`), which the apps' own builds source today.
 - No renames, no API redesigns and no behaviour changes in a move. Type names are not prefixed: the module name
   namespaces them. Test seams (a `static var`, a parameter marked "renders only") stay as they are; the apps' checks reach
-  internals with `@testable import cl_ui` on a build with `-enable-testing`.
+  internals (`ValueStepper.widest`) with `@testable import cl_ui` on a build with `-enable-testing`. That is `scripts/modules.sh`'s
+  `cl_ui`; in a SwiftPM build `cl_ui` only re-exports, so a `@testable` import there must name `CLUI`.
 - Increased Contrast: every colour a control is drawn with has a value for it in `FaceTheme.of(_:highContrast:)`. Words reach 4.5:1,
   outlines and lamps 3:1, no plate is brushed. A new ink gets a row in `Audits.pairs` (`Gallery/Audit/Audits.swift`).
 - Movement goes through `face.animation(_:reduceMotion:)`, which gives none with Reduce motion. Never a bare `.animation(.easeOut…)`.

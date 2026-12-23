@@ -18,11 +18,14 @@ public struct StaleIcon: View {
         light ? .hex(highContrast ? 0x6b3700 : 0xa85f00) : .hex(highContrast ? 0xffc04d : 0xffb24a)
     }
 
+    /// The exclamation mark on that amber: white on the dark amber of a light plate, near-black on the bright one.
+    public static func markColor(light: Bool) -> TokenColor { light ? .white : .hex(0x1c1c1e) }
+
     public var body: some View {
         let light = StaleHatch.onLight(face, scheme)
         ZStack {
             Path(Self.triangle()).fill(Self.amber(light: light, highContrast: face.highContrast).color)
-            Path(Self.mark()).fill(light ? Color.white : Color.hex(0x1c1c1e))
+            Path(Self.mark()).fill(Self.markColor(light: light).color)
         }
         .frame(width: 16, height: 16)
         .scaleEffect(size / 16)
@@ -55,13 +58,14 @@ public struct StaleIcon: View {
         return p
     }
 
-    /// The same icon as an AppKit image, for a menu bar item. Not a template: it is amber on any menu bar. `description` is what
-    /// VoiceOver reads.
-    public static func image(amber: TokenColor = StaleIcon.amber(light: false), description: String) -> NSImage {
+    /// The same icon as an AppKit image, for a menu bar item. Not a template: it is amber on any menu bar. Another `amber` may need
+    /// another `mark`, the exclamation mark's colour (`markColor(light:)`). `description` is what VoiceOver reads.
+    public static func image(amber: TokenColor = StaleIcon.amber(light: false), mark: TokenColor = StaleIcon.markColor(light: false),
+                             description: String) -> NSImage {
         let img = NSImage(size: NSSize(width: 16, height: 16), flipped: true) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.setFillColor(amber.cgColor); ctx.addPath(triangle()); ctx.fillPath()
-            ctx.setFillColor(.hex(0x1c1c1e)); ctx.addPath(mark()); ctx.fillPath()
+            ctx.setFillColor(mark.cgColor); ctx.addPath(Self.mark()); ctx.fillPath()
             return true
         }
         img.isTemplate = false

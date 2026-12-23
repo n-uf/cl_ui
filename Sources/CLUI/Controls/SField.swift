@@ -55,6 +55,11 @@ public struct SField: View {
                 }
                 .frame(width: width)
                 .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
+                // (the ring goes round the field and its line, drawn 2 pt under it, so the line still says what it says while the field
+                // has the focus, and keeps off the text, which starts at the field's very edge. The field is no larger for it)
+                .padding(.horizontal, 3).padding(.bottom, 2)
+                .clFocusRing(radius: RadiusScale.key, focused: focused)
+                .padding(.horizontal, -3).padding(.bottom, -2)
                 .alignmentGuide(.rowLine) { d in d[VerticalAlignment.center] }   // the label stays level with the text
             if let problem {
                 Text(problem).font(.system(size: 10.5)).foregroundStyle(face.danger).fixedSize().padding(.top, 2)

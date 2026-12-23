@@ -9,6 +9,9 @@ ceilings:
   total: 3m
 env:
   CI: "1"
+  PATH: "/usr/bin:/bin"
+  LANG: "C.UTF-8"
 checks:
   full:
     - { name: lint, run: [bash, scripts/lint.sh], timeout: 2m, proving: true }
+  quick: [lint]
