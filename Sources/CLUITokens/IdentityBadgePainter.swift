@@ -20,9 +20,10 @@ public enum IdentityBadgePainter {
     /// the context's own coordinates, for a layout that shows one. The context is left as it was, and what it has set (an alpha, a shadow)
     /// falls on the badge as one picture. No state is kept, so any thread may draw.
     public static func draw(_ layout: IdentityBadgeLayout, in ctx: CGContext, rect: CGRect, flipped: Bool = false, tile: ((CGContext, CGRect) -> Void)? = nil) {
-        guard rect.width > 0, rect.height > 0, !rect.isInfinite else { return }
-        let k = min(rect.width, rect.height) / layout.side
-        let square = CGRect(x: rect.midX - layout.side * k / 2, y: rect.midY - layout.side * k / 2, width: layout.side * k, height: layout.side * k)
+        let r = rect.standardized
+        guard !r.isNull, !r.isInfinite, r.origin.x.isFinite, r.origin.y.isFinite, r.width.isFinite, r.height.isFinite, r.width > 0, r.height > 0 else { return }
+        let k = min(r.width, r.height) / layout.side
+        let square = CGRect(x: r.midX - layout.side * k / 2, y: r.midY - layout.side * k / 2, width: layout.side * k, height: layout.side * k)
         let over = overhang(layout) * k
         let text = ctx.textMatrix       // (not part of the state that is saved)
         ctx.saveGState()

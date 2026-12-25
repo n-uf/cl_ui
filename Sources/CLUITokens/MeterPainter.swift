@@ -38,7 +38,7 @@ public enum MeterPainter {
     public static func draw(_ value: UsageMeterValue, theme: FaceTheme, in ctx: CGContext, rect: CGRect, segments: Int? = nil, pace: Pace? = nil,
                             flipped: Bool = false, segmentTone: ((Double) -> LevelTone)? = nil) {
         let r = rect.standardized
-        guard r.width > 0, r.height > 0, !r.isInfinite else { return }
+        guard !r.isNull, !r.isInfinite, r.origin.x.isFinite, r.origin.y.isFinite, r.width.isFinite, r.height.isFinite, r.width > 0, r.height > 0 else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
         // (everything below has its origin at the bar's top left, y down)
@@ -48,9 +48,13 @@ public enum MeterPainter {
         let bar = Bar(value: value, theme: theme, ctx: ctx, size: r.size)
         if let n = segments, n > 0, (r.width + segmentGap) / CGFloat(n) - segmentGap >= 1 { bar.lamps(n, segmentTone) } else { bar.whole() }
         if let e = value.elapsed, e.isFinite {
-            let h = elapsedHeight(forBar: r.height), x = MeterNumber.x(MeterNumber.share(e), tick: elapsedWidth, in: r.width)
+            let h = elapsedHeight(forBar: r.height), x = MeterNumber.x(MeterNumber.share(e), tick: elapsedWidth, in: r.width), over = overhang(forBar: r.height)
+            ctx.saveGState()
+            // (its edge stands proud above and below, never past the bar's ends)
+            ctx.clip(to: CGRect(x: 0, y: -over - 1, width: r.width, height: r.height + (over + 1) * 2))
             bar.tick(CGRect(x: x - elapsedWidth / 2, y: (r.height - h) / 2, width: elapsedWidth, height: h), radius: elapsedWidth / 2,
                      color: .white(theme.highContrast ? 1 : 0.9))
+            ctx.restoreGState()
         }
         if let p = pace, !p.projected.isNaN {
             let x = MeterNumber.x(CGFloat(MeterNumber.position(p.projected)), tick: paceWidth, in: r.width)
