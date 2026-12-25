@@ -85,6 +85,12 @@ extension TokenColor {
         let a = over(ground).luminance, b = ground.luminance
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
+
+    /// The solid ink for words on an opaque `fill`, a badge's say: `.black` or `.white`, whichever contrasts more (black on a tie).
+    /// The better of the two is never under 4.5:1, whatever the fill.
+    public static func solidInk(on fill: TokenColor) -> TokenColor {
+        black.contrast(on: fill) >= white.contrast(on: fill) ? black : white
+    }
 }
 
 // MARK: - Hex helpers

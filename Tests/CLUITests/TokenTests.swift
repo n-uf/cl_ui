@@ -1,10 +1,35 @@
 // The tokens: values other code compares against, and the rules of the scales.
 
 import AppKit
+import CLUIAudit
 import CLUITokens
 import XCTest
 
 final class TokenTests: XCTestCase {
+    /// Without Increased Contrast too: every ink of words, on the worst of what it is printed on (WCAG AA).
+    @MainActor func testEveryInkOfWordsReachesAAOnEveryFace() {
+        for f in Face.allCases { XCTAssertEqual(Audits.wordContrast(f), []) }
+    }
+
+    func testTheSolidInkIsBlackOrWhiteWhicheverReadsBest() {
+        XCTAssertEqual(TokenColor.solidInk(on: .white), .black)
+        XCTAssertEqual(TokenColor.solidInk(on: .black), .white)
+        // the accent palette's indigos and purples: white falls short of 4.5:1 on each, black does not
+        for fill in [TokenColor.hex(0x6366f1), .hex(0x8b5cf6), .hex(0xa855f7)] {
+            XCTAssertEqual(TokenColor.solidInk(on: fill), .black, "\(fill)")
+            XCTAssertGreaterThanOrEqual(TokenColor.black.contrast(on: fill), 4.5, "\(fill)")
+            XCTAssertLessThan(TokenColor.white.contrast(on: fill), 4.5, "\(fill)")
+        }
+        // and the deep ones take white
+        for fill in [TokenColor.hex(0x4f46e5), .hex(0x6d28d9), .hex(0x3f3f46)] { XCTAssertEqual(TokenColor.solidInk(on: fill), .white, "\(fill)") }
+        // whatever the fill, the ink picked is at 4.5:1 or more
+        let steps = stride(from: UInt32(0), through: 255, by: 15)
+        for r in steps { for g in steps { for b in steps {
+            let fill = TokenColor.hex(r << 16 | g << 8 | b)
+            XCTAssertGreaterThanOrEqual(TokenColor.solidInk(on: fill).contrast(on: fill), 4.5, "\(fill)")
+        } } }
+    }
+
     func testLevelColoursAreTheOnesTheAppsDrawWith() {
         XCTAssertEqual(LevelInk.green, NSColor(srgbRed: 0x22/255, green: 0xc5/255, blue: 0x5e/255, alpha: 1))
         XCTAssertEqual(LevelInk.crimson, NSColor(displayP3Red: 0xeb/255, green: 0x44/255, blue: 0x5b/255, alpha: 1))

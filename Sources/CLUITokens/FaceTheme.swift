@@ -191,15 +191,16 @@ struct FaceParts: Hashable, Sendable {
         var t = FaceParts(
             face: face,
             ink: FaceInk(
-                text: .hex(0xececee), soft: .hex(0xececee, 0.82), muted: .hex(0x9a9aa0), faint: .hex(0x6e6e74),
+                text: .hex(0xececee), soft: .hex(0xececee, 0.82), muted: .hex(0x9a9aa0), faint: .hex(0x929298),
                 print: .white(0.5), rule: .black(0.45), ruleHi: .white(0.035), hairline: .black(0.5),
                 link: .hex(0xe8a07f), caution: .hex(0xf59e0b), danger: .hex(0xf87171), ok: .hex(0x22c55e),
-                levelGrey: LevelPalette.color(.grey), levelGreen: LevelPalette.color(.green), levelAmber: LevelPalette.color(.amber),
-                levelRed: LevelPalette.color(.red), levelCrimson: LevelPalette.color(.crimson),
+                // (grey, red and crimson a step lighter than the palette's fills: as words they need 4.5:1 on the plate)
+                levelGrey: .hex(0x8d95a3), levelGreen: LevelPalette.color(.green), levelAmber: LevelPalette.color(.amber),
+                levelRed: .hex(0xfa6464), levelCrimson: .hex(0xff5c85),
                 trackLegend: .hex(0x9a9aa0), segOff: .black(0.38),
-                legend: .hex(0xf1f1f0), legendShadow: .black(0.35), pageLegend: .hex(0xe9e9e9), primaryLegend: .hex(0x232323),
+                legend: .hex(0xfcfcfb), legendShadow: .black(0.35), pageLegend: .hex(0xe9e9e9), primaryLegend: .hex(0x232323),
                 ledOff: .hex(0x3a3532), ledRing: .clear, displayText: LampInk.mint,
-                menuFill: .hex(0x121315), menuText: .hex(0xececee), menuPrompt: .white(0.32),
+                menuFill: .hex(0x121315), menuText: .hex(0xececee), menuPrompt: .white(0.48),
                 focusRing: .white, focusHalo: .black(0.9)),
             chassis: Finish(stops: Finish.stops((0x232325, 0), (0x1b1b1d, 0.3), (0x19191b, 1)), grain: GrainSpec(vertical: true, hi: 0.028, lo: 0.035)),
             module: Finish(stops: Finish.stops((0x29292b, 0), (0x222224, 1)), grain: GrainSpec(vertical: true, hi: 0.028, lo: 0.035),
@@ -227,11 +228,13 @@ struct FaceParts: Hashable, Sendable {
             t.win = Well(stops: Well.flat(.black(0.2)), inner: .black(0.55), innerRadius: 1, innerY: 1, ring: .white(0.04), lip: .white(0.06))
             t.chart = t.win
         case .silver:
-            t.ink.text = .hex(0x1c1c1e); t.ink.soft = .hex(0x2c2c2f); t.ink.muted = .hex(0x46464b); t.ink.faint = .hex(0x5e5e63)
-            t.ink.print = .hex(0x141414, 0.62); t.ink.rule = .black(0.22); t.ink.ruleHi = .white(0.45); t.ink.hairline = .black(0.35)
-            t.ink.link = .hex(0xa8461a); t.ink.caution = .hex(0x8a4f00); t.ink.danger = .hex(0xb42318); t.ink.ok = .hex(0x11743a)
-            t.ink.levelGreen = .hex(0x13803a); t.ink.levelAmber = .hex(0xb25f00); t.ink.levelRed = .hex(0xc0271b)
-            t.ink.levelCrimson = .hex(0xa8133e)   // bluish beside levelRed, 6.9:1 on #f6f7f8, 6.4:1 on #eceef0
+            // every ink of words reaches 4.5:1 on the darkest thing it is printed on, the chassis' foot (#b9bbbc)
+            t.ink.text = .hex(0x1c1c1e); t.ink.soft = .hex(0x2c2c2f); t.ink.muted = .hex(0x46464b); t.ink.faint = .hex(0x4a4a4f)
+            t.ink.print = .hex(0x141414, 0.68); t.ink.rule = .black(0.22); t.ink.ruleHi = .white(0.45); t.ink.hairline = .black(0.35)
+            t.ink.link = .hex(0x7c3210); t.ink.caution = .hex(0x6e3e00); t.ink.danger = .hex(0x911b12); t.ink.ok = .hex(0x0b5529)
+            t.ink.levelGrey = .hex(0x454a54); t.ink.levelGreen = .hex(0x0c5528); t.ink.levelAmber = .hex(0x733b00)
+            t.ink.levelRed = .hex(0x911a10)
+            t.ink.levelCrimson = .hex(0x8c0f34)   // bluish beside levelRed
             t.chassis = Finish(stops: Finish.stops((0xd0d2d3, 0), (0xc2c4c5, 0.45), (0xb9bbbc, 1)), grain: GrainSpec(vertical: false, hi: 0.2, lo: 0.025))
             t.module = Finish(stops: Finish.stops((0xe0e2e3, 0), (0xd0d2d3, 0.55), (0xc6c8c9, 1)), grain: GrainSpec(vertical: false, hi: 0.24, lo: 0.025),
                               hi: .white(0.95), lo: .black(0.18), ring: .black(0.32), shadow: .black(0.16), shadowRadius: 5, shadowY: 3)

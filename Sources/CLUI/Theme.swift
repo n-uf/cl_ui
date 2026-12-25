@@ -78,10 +78,10 @@ extension FaceTheme {
     /// The colour a switch's LED pulses in while it changes: green turning on, red turning off.
     public static func changing(to on: Bool) -> Color { on ? ledOn : ledRed }
 
-    /// A level's colour for text: LevelInk's, a little darker on the light Silver plate, stronger in Increased Contrast. (An app
-    /// maps its usage levels to a tone.)
+    /// A level's colour for text: the face's ink, which reads on its plates (stronger in Increased Contrast); outside a window
+    /// with a face, LevelInk's. (An app maps its usage levels to a tone.)
     public func levelColor(_ tone: LevelTone) -> Color {
-        guard highContrast || (active && light) else { return LevelPalette.color(tone).color }
+        guard highContrast || active else { return LevelPalette.color(tone).color }
         return ink.level(tone).color
     }
 
