@@ -10,6 +10,7 @@ public struct TileKey<Content: View>: View {
     public var trailing: CGFloat = 12
     @ViewBuilder let content: Content
     @Environment(\.face) private var face
+    @Environment(\.accessibilityReduceMotion) private var still
 
     public init(selected: Bool, leading: CGFloat = 12, trailing: CGFloat = 12, @ViewBuilder content: () -> Content) {
         self.selected = selected; self.leading = leading; self.trailing = trailing; self.content = content()
@@ -21,8 +22,11 @@ public struct TileKey<Content: View>: View {
             .shadow(color: face.legendShadow, radius: 0, y: face.legendShadowY)
             .padding(.leading, leading).padding(.trailing, trailing)
             .frame(minHeight: 42)
-            .background(RaisedShape(finish: selected ? face.keyDown : face.key, radius: 4, pressed: selected))
-            .overlay { if selected { LampStrip() } }
+            // held, as a latched KeyLook is: the down face inside the same outline, edge and shadow, so a tile paints the same pixels
+            // chosen or not
+            .background(RaisedShape(up: face.key, down: face.keyDown, radius: 4, held: selected, travel: 0))
+            // (the strip's glow lights the tile, not what is above it)
+            .overlay { ZStack { if selected { LampStrip().clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous)) } }.animation(face.animation(.quick, reduceMotion: still), value: selected) }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)

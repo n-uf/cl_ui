@@ -21,9 +21,12 @@ public struct ColumnHead: View {
     public init(text: String) {
         self.text = text
     }
+    /// The LED's orange; on Silver, where that is far too light to read, and in Increased Contrast, the face's link ink (a burnt orange).
+    public nonisolated static func ink(_ face: FaceTheme) -> TokenColor { face.highContrast || face.light ? face.ink.link : LampInk.led.opacity(0.9) }
+
     public var body: some View {
         Text(text).font(.system(size: 9.5, weight: .bold)).tracking(1.6).textCase(.uppercase)
-            .foregroundStyle(face.highContrast ? face.link : face.active ? FaceTheme.led.opacity(face.light ? 1 : 0.9) : Color.secondary)
+            .foregroundStyle(face.highContrast || face.active ? Self.ink(face).color : Color.secondary)
             .fixedSize(horizontal: false, vertical: true)          // whole, on a second line if it must: never cut or shrunk
             .frame(maxWidth: .infinity, alignment: .leading)
             .cutLabelWatch(text, font: .system(size: 9.5, weight: .bold), tracking: 1.6, uppercase: true)
