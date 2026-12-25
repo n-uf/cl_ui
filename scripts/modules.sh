@@ -1,8 +1,9 @@
 # cl_ui's modules, built from source as static libraries. Sourced (bash) by scripts/gallery.sh and by each app that vendors
 # cl_ui (its own scripts/modules.sh sources the vendored copy's file, as it does cl_kit's):
 #
-#   CLUITokens   Sources/CLUITokens/   the look as values: faces, scales, level colours, stripes. AppKit, CoreGraphics and Foundation
-#                                      only, no SwiftUI, so a Dock tile plug-in can link it alone
+#   CLUITokens   Sources/CLUITokens/   the look as values: faces, scales, level colours, stripes, and the badge and the meter drawn into a
+#                                      CGContext. AppKit, CoreGraphics, CoreText and Foundation only, no SwiftUI, so a Dock tile plug-in
+#                                      can link it alone
 #   cl_ui        Sources/CLUI/         the look as views: shapes, controls, settings parts, meters. SwiftUI, AppKit and Foundation,
 #                                      over CLUITokens (which it re-exports). SwiftPM calls this module CLUI and has a cl_ui that
 #                                      re-exports it; here it is built under the name the apps import
@@ -29,10 +30,10 @@ ui_sources() { _ui_files CLUITokens; _ui_files CLUI; }
 
 # What each folder may import, and what no source line may match (comments left out): the rules in CLAUDE.md.
 ui_imports="SwiftUI AppKit Foundation CLUITokens"
-ui_token_imports="AppKit CoreGraphics Foundation"
+ui_token_imports="AppKit CoreGraphics CoreText Foundation"
 ui_plumbing='UserDefaults|@AppStorage|FileManager|(^|[^A-Za-z_.])Process[ (.]|NSWorkspace|NotificationCenter'
-# check flags (#if CL_AUDIT_CHECKS...) and app words, NSApp, logging
-ui_deny="$ui_plumbing|(^|[^A-Za-z_])NSApp([^A-Za-z_]|$)|NSLog|os_log|Logger\\(|^[[:space:]]*#if[[:space:]].*(CL_AUDIT|CL_QUICK|STAGE3)|cl_audit|cl_quick|UsageDock"
+# check flags (#if CL_AUDIT_CHECKS...) and app words, NSApp, logging, and SwiftUI's private seam for Reduce motion (the tests' alone)
+ui_deny="$ui_plumbing|_accessibilityReduceMotion|(^|[^A-Za-z_])NSApp([^A-Za-z_]|$)|NSLog|os_log|Logger\\(|^[[:space:]]*#if[[:space:]].*(CL_AUDIT|CL_QUICK|STAGE3)|cl_audit|cl_quick|UsageDock"
 # which macOS this is: asked in one file only
 ui_version_asks='#available|#unavailable|@available'
 ui_version_file="Sources/CLUI/Primitives/CLWindowChrome.swift"

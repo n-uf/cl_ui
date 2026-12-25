@@ -1,7 +1,7 @@
 cl_ui: the look of the cl_* apps (cl_audit, cl_quick): tokens, shapes, controls, settings parts and meters, as SwiftUI and AppKit
 views. Two libraries: `CLUITokens` (the look as values, no SwiftUI) and `CLUI` over it; the apps write `import cl_ui`. See README.md.
 
-- Look only. `CLUITokens` imports AppKit, CoreGraphics and Foundation; `CLUI` imports SwiftUI, AppKit, Foundation and
+- Look only. `CLUITokens` imports AppKit, CoreGraphics, CoreText and Foundation; `CLUI` imports SwiftUI, AppKit, Foundation and
   `CLUITokens`; nothing else: no cl_kit module, no app module. It names no app, never logs, and has no preferences (`UserDefaults`,
   `@AppStorage`), no files (`FileManager`), no processes (`Process`, `NSWorkspace`), no notifications (`NotificationCenter`) and no
   `#if` check flags. `scripts/modules.sh` lints this before every build (`ui_lint`), and `scripts/lint.sh` proves the lint on planted

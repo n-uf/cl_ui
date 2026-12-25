@@ -37,11 +37,11 @@ public struct PaceTick: View {
     public let projected: Double
     public let barHeight: CGFloat
     public let over: Bool
-    public static let width: CGFloat = 2
+    public static let width = MeterPainter.paceWidth
     /// It stays inside the bar: the tick of time gone is the one that stands proud of it.
     public static func height(forBar barHeight: CGFloat) -> CGFloat { barHeight }
     /// The tick's place along the bar, 0…1; endless is past the end, and what is no number is at the start (its tick isn't drawn).
-    public static func position(_ projected: Double) -> Double { projected.isNaN ? 0 : min(max(projected, 0), 100) / 100 }
+    public static func position(_ projected: Double) -> Double { MeterNumber.position(projected) }
     /// Its middle along a bar `width` wide, kept inside the bar's ends.
     static func x(_ projected: Double, in width: CGFloat) -> CGFloat { MeterNumber.x(CGFloat(position(projected)), tick: Self.width, in: width) }
     @Environment(\.face) private var face

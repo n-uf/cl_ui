@@ -58,9 +58,10 @@ try() {
 }
 for line in 'import SwiftUI' '@_exported import SwiftUI' 'internal import SwiftUICore' 'import class SwiftUI.NSHostingView' 'let x: SwiftUI.Color' 'import Security'; do try refused CLUITokens/a.swift "$line"; done
 for line in 'import ProfileCore' 'import Combine' '@testable import AddressPrivacy' 'let d = UserDefaults.standard' '@AppStorage("x") var x = 1' 'FileManager.default' 'let p = Process()' \
-  'NSWorkspace.shared' 'NotificationCenter.default' 'NSApp.windows' 'NSLog("x")' '#if CL_AUDIT_CHECKS' 'let name = "cl_quick"' 'if #available(macOS 14, *) {}'; do try refused CLUI/a.swift "$line"; done
-for line in 'import AppKit' 'import CoreGraphics' '// import SwiftUI'; do try allowed CLUITokens/a.swift "$line"; done
-for line in 'import SwiftUI' '@_exported import CLUITokens' '// nothing of cl_audit here'; do try allowed CLUI/a.swift "$line"; done
+  'NSWorkspace.shared' 'NotificationCenter.default' 'NSApp.windows' 'NSLog("x")' '#if CL_AUDIT_CHECKS' 'let name = "cl_quick"' 'if #available(macOS 14, *) {}' \
+  'import CoreText' 'x.environment(\._accessibilityReduceMotion, true)'; do try refused CLUI/a.swift "$line"; done
+for line in 'import AppKit' 'import CoreGraphics' 'import CoreText' '// import SwiftUI'; do try allowed CLUITokens/a.swift "$line"; done
+for line in 'import SwiftUI' '@_exported import CLUITokens' '// nothing of cl_audit here' '@Environment(\.accessibilityReduceMotion) var still'; do try allowed CLUI/a.swift "$line"; done
 try allowed CLUI/Primitives/CLWindowChrome.swift 'if #available(macOS 26, *) {}'
 
 # the same for the leaks; (the samples are put together here, so this file holds none of them)
