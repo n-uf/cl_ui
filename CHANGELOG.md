@@ -5,6 +5,9 @@ All notable changes to cl_ui are listed here, newest first, one line per change.
 
 ## Unreleased
 
+- **`MeterPainter`, `IdentityBadgePainter`, and `UsageMeterValue`:** standardized finite-rect guards in both painters, horizontal end
+  clipping of `MeterPainter`'s elapsed-time tick (preserving its vertical overhang), and `UsageMeterValue.lit(of:)` guards for
+  zero/negative segment counts and `share >= 1`.
 - **`IdentityBadgePainter` and `MeterPainter`:** the identity badge and the usage meter drawn into a `CGContext` without SwiftUI, for a Dock
   tile, a menu item, a menu bar item or a widget; `IdentityBadgePainter.image(_:theme:)` is the badge as an `NSImage`. `UsageMeterValue`
   is in `CLUITokens` now, still seen through `import cl_ui`.
