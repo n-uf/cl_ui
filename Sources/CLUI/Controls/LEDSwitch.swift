@@ -55,6 +55,8 @@ public struct LEDSwitchKey: View {
         .buttonStyle(.plain)
         .allowsHitTesting(pulse == nil && !failing)
         .opacity(enabled || pulse != nil || failing ? 1 : 0.45)
+        // (with Reduce motion the key is at once as it will be, whatever the app animates the change with)
+        .motionless(still)
         .accessibilityLabel(row ?? "Switch")
         .accessibilityValue(failing ? "didn't change" : pulse != nil ? "changing" : on ? "on" : "off")
         .controlFeedback(radius: 4)

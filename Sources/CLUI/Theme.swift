@@ -113,6 +113,14 @@ extension FaceTheme {
     }
 }
 
+extension View {
+    /// With Reduce motion (`still`) nothing inside moves or fades, not even when the app makes the change in a `withAnimation` of its
+    /// own, which `animation(_:reduceMotion:)` can't see.
+    func motionless(_ still: Bool) -> some View {
+        transaction { if still { $0.animation = nil; $0.disablesAnimations = true } }
+    }
+}
+
 // MARK: - Environment
 
 private struct FaceKey: EnvironmentKey {

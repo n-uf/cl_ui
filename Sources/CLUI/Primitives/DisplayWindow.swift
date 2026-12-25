@@ -38,10 +38,17 @@ public struct DisplayWindow: View {
             case .mint: return face.light ? .hex(0x0b6b60) : .hex(0xa6fff3)
             }
         }
+
+        /// The print of a second part with no tone of its own: this one, weaker, and still 4.5:1 or more on the glass.
+        public func dimInk(_ face: FaceTheme) -> TokenColor { ink(face).opacity(DisplayWindow.dimStrength(face, tone: self)) }
     }
 
-    /// How strong the second part's print is.
-    public static func dimStrength(_ face: FaceTheme) -> Double { face.highContrast ? 0.78 : face.light ? 0.63 : 0.52 }
+    /// How strong the second part's print is. The tones' inks are nearer to the glass than the plain one, so they are dimmed less, on
+    /// Silver hardly at all.
+    public nonisolated static func dimStrength(_ face: FaceTheme, tone: Tone = .normal) -> Double {
+        if tone == .normal { return face.highContrast ? 0.78 : face.light ? 0.63 : 0.52 }
+        return face.light ? (face.highContrast ? 0.9 : 0.98) : face.highContrast ? 0.78 : 0.74
+    }
 
     private var face: FaceTheme {
         guard black && outer.light else { return outer }
@@ -63,7 +70,7 @@ public struct DisplayWindow: View {
                     let c2 = dimTone.ink(face).color
                     Text(dim).foregroundStyle(c2).shadow(color: face.displayGlow ? c2.opacity(0.7) : .clear, radius: 1.5)
                 } else {
-                    Text(dim).foregroundStyle(color.opacity(Self.dimStrength(face)))
+                    Text(dim).foregroundStyle(tone.dimInk(face).color)
                 }
             }
         }
