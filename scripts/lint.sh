@@ -36,7 +36,7 @@ leaks() {
   # (a list that came out empty would pass everything)
   [ "$(cd "$1" && leak_files | tr -cd '\0' | wc -c)" -gt 0 ] || { echo "leaks: no file to scan in $1" >&2; return 1; }
   for kind in "${leak_kinds[@]}"; do
-    hits="$(cd "$1" && leak_files | xargs -0 grep -HInoE -e "${kind#*::}" 2>/dev/null | grep -v ':/Users/Shared/$' | cut -d: -f1,2 | sort -u)" || true
+    hits="$(cd "$1" && leak_files | xargs -0 grep -HInoE -e "${kind#*::}" -- 2>/dev/null | grep -v ':/Users/Shared/$' | cut -d: -f1,2 | sort -u)" || true
     [ -z "$hits" ] || { printf '%s\n' "$hits" | sed "s|\$|: ${kind%%::*}|" >&2; bad=1; }
   done
   [ "$bad" = 0 ]
@@ -78,6 +78,12 @@ for line in "-----BEGIN ""RSA PRIVATE KEY-----" "sk-""ant-api03-$x40" "sk-""proj
   n=$((n + 1)); leak refused "$line" "$n"
 done
 for line in '/Users/<name>/' "/Us""ers/Shared/x" 'a sk-ant- prefix' 'ghp_short'; do n=$((n + 1)); leak allowed "$line" "$n"; done
+# a file whose name starts with a dash is read, not taken for an option (git gives names as they are, with no ./ before them)
+mkdir "$plant/dash" "$plant/empty"
+printf '%s\n' "npm""_${x40:0:36}" > "$plant/dash/-q"
+if (leak_files() { printf -- '-q\0'; }; leaks "$plant/dash") >/dev/null 2>&1; then echo "the leak check allowed a key in a file called -q" >&2; bad=1; fi
+# nothing to scan is a failure, never a pass
+if leaks "$plant/empty" >/dev/null 2>&1; then echo "the leak check allowed a folder with no file in it" >&2; bad=1; fi
 
 [ "$bad" = 0 ] || exit 1
 echo "ok: every planted fault is refused"
