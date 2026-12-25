@@ -155,9 +155,26 @@ final class PainterTests: XCTestCase {
         let place = c.ctx.ctm
         IdentityBadgePainter.draw(s, theme: .std, in: c.ctx, rect: CGRect(x: 10, y: 10, width: 20, height: 20))
         XCTAssertEqual(c.ctx.ctm, place); XCTAssertEqual(c.ctx.textMatrix, CGAffineTransform(scaleX: 2, y: 3))
-        let empty = Canvas(40, 40)
-        for r in [CGRect.zero, .null, .infinite, CGRect(x: 5, y: 5, width: 0, height: 20), CGRect(x: 0, y: 0, width: CGFloat.nan, height: 20)] { IdentityBadgePainter.draw(s, theme: .std, in: empty.ctx, rect: r) }
+        let empty = Canvas(40, 40), nan = CGFloat.nan, inf = CGFloat.infinity
+        for r in [CGRect.zero, .null, .infinite,
+                  CGRect(x: 5, y: 5, width: 0, height: 20), CGRect(x: 5, y: 5, width: 20, height: 0),
+                  CGRect(x: nan, y: 10, width: 20, height: 20), CGRect(x: 10, y: nan, width: 20, height: 20),
+                  CGRect(x: 10, y: 10, width: nan, height: 20), CGRect(x: 10, y: 10, width: 20, height: nan),
+                  CGRect(x: inf, y: 10, width: 20, height: 20), CGRect(x: -inf, y: 10, width: 20, height: 20),
+                  CGRect(x: 10, y: inf, width: 20, height: 20), CGRect(x: 10, y: 10, width: inf, height: 20),
+                  CGRect(x: 10, y: 10, width: 20, height: inf), CGRect(x: 10, y: 10, width: -inf, height: 20)] {
+            IdentityBadgePainter.draw(s, theme: .std, in: empty.ctx, rect: r)
+        }
         XCTAssertNil(empty.painted)
+        // a rect with negative width or height standardizes to the same square
+        for flipped in [false, true] {
+            let expected = Self.badge(s, .std, flipped: flipped).bytes
+            for r in [CGRect(x: 30, y: 30, width: -20, height: -20), CGRect(x: 30, y: 10, width: -20, height: 20), CGRect(x: 10, y: 30, width: 20, height: -20)] {
+                let negative = Canvas(40, 40, flipped: flipped)
+                IdentityBadgePainter.draw(s, theme: .std, in: negative.ctx, rect: r, flipped: flipped)
+                XCTAssertEqual(negative.bytes, expected, "flipped \(flipped), \(r)")
+            }
+        }
         // an alpha the context has falls on the whole badge at once
         let faded = Canvas(40, 40)
         faded.ctx.setAlpha(0.5)
@@ -185,9 +202,11 @@ final class PainterTests: XCTestCase {
     }
 
     func testABadgesImageHasRoomForItsMarkerAndWords() {
-        let bare = IdentityBadgePainter.image(IdentityBadgeSpec(name: "Work", tint: Self.tint), theme: .std)
+        let bareSpec = IdentityBadgeSpec(name: "Work", tint: Self.tint)
+        let bare = IdentityBadgePainter.image(bareSpec, theme: .std)
         XCTAssertEqual(bare.size, NSSize(width: 20, height: 20)); XCTAssertEqual(bare.accessibilityDescription, "Work"); XCTAssertFalse(bare.isTemplate)
-        let marked = IdentityBadgePainter.image(IdentityBadgeSpec(name: "Work", tint: Self.tint, providerPip: Self.pip), theme: .std, scale: 1.2)
+        let markedSpec = IdentityBadgeSpec(name: "Work", tint: Self.tint, providerPip: Self.pip)
+        let marked = IdentityBadgePainter.image(markedSpec, theme: .std, scale: 1.2)
         XCTAssertEqual(marked.size, NSSize(width: 29, height: 29)); XCTAssertEqual(marked.alignmentRect, NSRect(x: 0, y: 5, width: 24, height: 24))
         XCTAssertEqual(marked.accessibilityDescription, "Work, First")
         // the image, drawn, is the badge (but for the soft edges of its letters)
@@ -196,7 +215,23 @@ final class PainterTests: XCTestCase {
         NSGraphicsContext.current = NSGraphicsContext(cgContext: c.ctx, flipped: false)
         bare.draw(in: NSRect(x: 10, y: 10, width: 20, height: 20))
         NSGraphicsContext.restoreGraphicsState()
-        XCTAssertLessThan(apart(c.bytes, Self.badge(IdentityBadgeSpec(name: "Work", tint: Self.tint), .std).bytes).mean, 1.5)
+        XCTAssertLessThan(apart(c.bytes, Self.badge(bareSpec, .std).bytes).mean, 1.5)
+        // and with its bolt marker at scale, drawn, it matches the painter and fills the marker's overhang
+        let drawnMarked = Canvas(49, 49)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: drawnMarked.ctx, flipped: false)
+        marked.draw(in: NSRect(x: 10, y: 10, width: 29, height: 29))
+        NSGraphicsContext.restoreGraphicsState()
+        let refMarked = Canvas(49, 49)
+        IdentityBadgePainter.draw(IdentityBadgeLayout(markedSpec, theme: .std, scale: 1.2), in: refMarked.ctx, rect: CGRect(x: 10, y: 15, width: 24, height: 24))
+        XCTAssertEqual(drawnMarked.painted, CGRect(x: 20, y: 20, width: 58, height: 58))
+        XCTAssertLessThan(apart(drawnMarked.bytes, refMarked.bytes).mean, 1.5)
+        // the bolt symbol in the marker renders distinctly from a letter marker
+        let letterPip = IdentityProviderPip(label: "First", tint: Self.pip.tint)
+        let letterMarked = Canvas(49, 49)
+        IdentityBadgePainter.draw(IdentityBadgeLayout(IdentityBadgeSpec(name: "Work", tint: Self.tint, providerPip: letterPip), theme: .std, scale: 1.2),
+                                  in: letterMarked.ctx, rect: CGRect(x: 10, y: 15, width: 24, height: 24))
+        XCTAssertGreaterThan(apart(drawnMarked.bytes, letterMarked.bytes).most, 40)
     }
 
     /// The corners are SwiftUI's continuous ones, drawn without it.
@@ -276,6 +311,13 @@ final class PainterTests: XCTestCase {
             XCTAssertGreaterThan(c.at(50, 8.5).alpha, 0.85, said(t))
             XCTAssertEqual(c.painted, CGRect(x: 20, y: 14, width: 200, height: 28), said(t))
             XCTAssertTrue(near(c.at(47, 14), plain.at(47, 14)), said(t)); XCTAssertTrue(near(c.at(53, 14), plain.at(53, 14)), said(t))
+            // at both ends the tick's dark edge stays horizontally within the bar, while keeping its vertical overhang
+            for elapsed in [0.0, 100.0] { for flipped in [false, true] {
+                let end = Self.meter(Self.value(50, elapsed: elapsed), t, flipped: flipped)
+                XCTAssertEqual(end.painted, CGRect(x: 20, y: 14, width: 200, height: 28), "\(said(t)), elapsed \(elapsed), flipped \(flipped)")
+                XCTAssertEqual(end.at(9.5, 14).alpha, 0, "\(said(t)), left of bar at \(elapsed)")
+                XCTAssertEqual(end.at(110.5, 14).alpha, 0, "\(said(t)), right of bar at \(elapsed)")
+            } }
 
             let ahead = Self.meter(Self.value(30), t, pace: .init(projected: 60, over: false)), over = Self.meter(Self.value(30), t, pace: .init(projected: 180, over: true))
             XCTAssertEqual(ahead.painted, Self.room, "\(said(t)): the pace stays in the bar")
@@ -317,11 +359,36 @@ final class PainterTests: XCTestCase {
         let c = Canvas(120, 28), place = c.ctx.ctm, v = Self.value(50, elapsed: 50)
         MeterPainter.draw(v, theme: .std, in: c.ctx, rect: Self.bar, pace: .init(projected: 1, over: true))
         XCTAssertEqual(c.ctx.ctm, place)
-        let empty = Canvas(120, 28)
-        for r in [CGRect.zero, .null, .infinite, CGRect(x: 5, y: 5, width: 0, height: 8), CGRect(x: 0, y: 0, width: CGFloat.nan, height: 8)] { MeterPainter.draw(v, theme: .std, in: empty.ctx, rect: r) }
+        let empty = Canvas(120, 28), nan = CGFloat.nan, inf = CGFloat.infinity
+        for r in [CGRect.zero, .null, .infinite,
+                  CGRect(x: 5, y: 5, width: 0, height: 8), CGRect(x: 5, y: 5, width: 100, height: 0),
+                  CGRect(x: nan, y: 10, width: 100, height: 8), CGRect(x: 10, y: nan, width: 100, height: 8),
+                  CGRect(x: 10, y: 10, width: nan, height: 8), CGRect(x: 10, y: 10, width: 100, height: nan),
+                  CGRect(x: inf, y: 10, width: 100, height: 8), CGRect(x: -inf, y: 10, width: 100, height: 8),
+                  CGRect(x: 10, y: inf, width: 100, height: 8), CGRect(x: 10, y: 10, width: inf, height: 8),
+                  CGRect(x: 10, y: 10, width: 100, height: inf), CGRect(x: 10, y: 10, width: -inf, height: 8)] {
+            MeterPainter.draw(v, theme: .std, in: empty.ctx, rect: r, pace: .init(projected: 50, over: false))
+        }
         XCTAssertNil(empty.painted)
+        // a rect with negative width or height standardizes to the same bar
+        for flipped in [false, true] {
+            let pace = MeterPainter.Pace(projected: 75, over: false)
+            let expected = Self.meter(v, .std, pace: pace, flipped: flipped).bytes
+            for r in [CGRect(x: 110, y: 18, width: -100, height: -8), CGRect(x: 110, y: 10, width: -100, height: 8), CGRect(x: 10, y: 18, width: 100, height: -8)] {
+                let negative = Canvas(120, 28, flipped: flipped)
+                MeterPainter.draw(v, theme: .std, in: negative.ctx, rect: r, pace: pace, flipped: flipped)
+                XCTAssertEqual(negative.bytes, expected, "flipped \(flipped), \(r)")
+            }
+        }
+        // non-positive segment counts light nothing
+        for count in [0, -1, -12, Int.min] {
+            XCTAssertEqual(Self.value(50).lit(of: count), 0, "count \(count)")
+            XCTAssertEqual(Self.value(100).lit(of: count), 0, "count \(count)")
+            XCTAssertEqual(Self.value(0).lit(of: count), 0, "count \(count)")
+        }
+        XCTAssertEqual(Self.value(100).lit(of: Int.max), Int.max)
         // (a bar narrower than it is high, and one lower than a line: a trap in a path would end the test here)
-        for t in looks { for r in [CGRect(x: 5, y: 5, width: 3, height: 8), CGRect(x: 5, y: 5, width: 40, height: 0.5), CGRect(x: 5, y: 5, width: 0.4, height: 0.4)] { for n in [nil, 1, 3] {
+        for t in looks { for r in [CGRect(x: 5, y: 5, width: 3, height: 8), CGRect(x: 5, y: 5, width: 40, height: 0.5), CGRect(x: 5, y: 5, width: 0.4, height: 0.4)] { for n in [nil, 0, -2, 1, 3] {
             MeterPainter.draw(v, theme: t, in: empty.ctx, rect: r, segments: n, pace: .init(projected: 50, over: false))
         } } }
         XCTAssertNotNil(empty.painted)

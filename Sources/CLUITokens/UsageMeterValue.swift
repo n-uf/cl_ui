@@ -24,7 +24,10 @@ public struct UsageMeterValue: Hashable, Sendable {
     public var share: CGFloat { MeterNumber.share(percent ?? 0) }
 
     /// How many of `count` segments are lit: the nearest number, but anything above 0 lights the first (3 % never reads as nothing).
-    public func lit(of count: Int) -> Int { share > 0 ? max(1, Int((share * CGFloat(count)).rounded())) : 0 }
+    public func lit(of count: Int) -> Int {
+        guard count > 0, share > 0 else { return 0 }
+        return share >= 1 ? count : min(count, max(1, Int((share * CGFloat(count)).rounded())))
+    }
 
     /// "38%", with "old numbers" and the window's share when they apply.
     public var spoken: String {
