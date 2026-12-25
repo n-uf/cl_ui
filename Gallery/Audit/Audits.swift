@@ -71,9 +71,25 @@ import SwiftUI
         p.append(("menu text", i.menuText, [i.menuFill]))
         p.append(("menu prompt", i.menuPrompt, [i.menuFill]))
         for tone in DisplayWindow.Tone.allCases { p.append(("display \(tone)", tone.ink(t), glass)) }
-        p.append(("display, second part", i.displayText.opacity(DisplayWindow.dimStrength(t)), glass))
+        for tone in DisplayWindow.Tone.allCases { p.append(("display \(tone), second part", tone.dimInk(t), glass)) }
         p.append(("stale words", StaleIcon.amber(light: t.light, highContrast: t.highContrast), plate + win))
+        p.append(("column heading", ColumnHead.ink(t), plate + chassis + win))
+        let tabs = SegTabsLook.colours(t), tabTrack = (plate + chassis + win).map { tabs.track.over($0) }
+        p.append(("tab", tabs.idle, tabTrack))
+        p.append(("tab under the pointer", tabs.hover, tabTrack))
+        p.append(("chosen tab", tabs.selected, tabTrack.flatMap { [tabs.plateTop.over($0), tabs.plateBottom.over($0)] }))
+        for b in badges(t) { p.append((b.what, b.layout.ink, [b.layout.fill])); if let pip = b.layout.pip { p.append(("\(b.what), its marker", pip.ink, [pip.fill])) } }
         return p.map { (what: $0.0, ink: $0.1, on: $0.2, least: 4.5) }
+    }
+
+    /// A badge in every style and accent colour, as it is and muted, each with a provider's marker in that colour. (An app's own picture is
+    /// not judged: `.usageTile` is the letters here.)
+    static func badges(_ t: FaceTheme) -> [(what: String, layout: IdentityBadgeLayout)] {
+        IdentityBadgeStyle.allCases.flatMap { style in Samples.accents.indices.flatMap { n in [true, false].map { on in
+            let c = Samples.accents[n]
+            let spec = IdentityBadgeSpec(name: "Sample", style: style, tint: c, symbol: "cube", providerPip: IdentityProviderPip(label: "First", tint: c), enabled: on)
+            return ("badge \(style.rawValue), accent \(n)\(on ? "" : ", muted")", IdentityBadgeLayout(spec, theme: t))
+        } } }
     }
 
     /// Increased Contrast's every pair: the words, and 3 for the parts of a control.
@@ -106,10 +122,10 @@ import SwiftUI
         // the focus ring on every plate, and against the halo that parts it from the control
         p.append(("focus ring", i.focusRing, plate + chassis + win + track + strip, 3))
         p.append(("focus halo", i.focusRing, plate.map { i.focusHalo.over($0) }, 3))
-        // the tabs, the same on every face
-        p.append(("tab", SegTabsLook.strongIdle, [SegTabsLook.strongTrack], 4.5))
-        p.append(("chosen tab", .white, [SegTabsLook.strongPlate], 4.5))
+        // the tabs, the same on every face (their words: `words`)
         p.append(("chosen tab outline", SegTabsLook.strongPlateRing, [SegTabsLook.strongTrack], 3))
+        // a badge's line against what is round it
+        for b in badges(t) { p.append(("\(b.what), its outline", b.layout.outline, plate + chassis + win, 3)) }
         // stripes
         let h = HatchSpec.stale(light: t.light, highContrast: true)
         p.append(("stripes", h.stripe, [h.ground], 2))

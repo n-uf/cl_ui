@@ -5,8 +5,8 @@ import AppKit
 import CoreGraphics
 
 /// A colour in sRGB or Display P3, with its opacity. Equal values are equal colours.
-public struct TokenColor: Hashable, Sendable {
-    public enum Space: Hashable, Sendable { case sRGB, displayP3 }
+public struct TokenColor: Hashable, Codable, Sendable {
+    public enum Space: String, Hashable, Codable, Sendable { case sRGB, displayP3 }
 
     public var space: Space
     public var red: Double

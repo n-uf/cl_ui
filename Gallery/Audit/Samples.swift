@@ -127,5 +127,37 @@ private func picture(_ symbol: String) -> AnyView { AnyView(Image(systemName: sy
                 LEDSwitchKey(on: true) {}; LEDSwitchKey(on: false) {}
             }
         },
+        Sample("badges") {
+            WrapFlowLayout(spacing: 10) {
+                ForEach(badges.indices, id: \.self) { i in badge(badges[i]) }
+                ForEach(accents.indices, id: \.self) { i in badge(IdentityBadgeSpec(name: "Sample \(i)", tint: accents[i])) }
+            }
+        },
     ]
+
+    /// The colours an app offers for a person's own things: ten, in hue order.
+    public static let accents: [TokenColor] = [.hex(0xd97757), .hex(0xeab308), .hex(0x84cc16), .hex(0x14b8a6), .hex(0x06b6d4), .hex(0x3b82f6), .hex(0x6366f1),
+                                               .hex(0x8b5cf6), .hex(0xd946ef), .hex(0xec4899)]
+    public static let pip = IdentityProviderPip(label: "First", tint: .hex(0x14b8a6), glyph: "sparkles")
+
+    /// A badge in every style: as it is, with a provider's marker, and muted.
+    public static let badges: [IdentityBadgeSpec] = IdentityBadgeStyle.allCases.flatMap { style in
+        [(nil, true), (pip, true), (pip, false)].map { (pip: IdentityProviderPip?, on: Bool) in
+            IdentityBadgeSpec(name: "Work laptop", style: style, tint: .hex(0x6366f1), symbol: "terminal", providerPip: pip, enabled: on)
+        }
+    }
+
+    /// A badge; one that shows the app's own picture has a small meter for it.
+    public static func badge(_ spec: IdentityBadgeSpec) -> AnyView {
+        AnyView(IdentityBadgeView(spec) {
+            VStack(spacing: 2) {
+                ForEach([0.9, 0.5], id: \.self) { share in
+                    Capsule().fill(Color.white(0.25)).frame(width: 12, height: 3)
+                        .overlay(alignment: .leading) { Capsule().fill(FaceTheme.ledOn).frame(width: 12 * share) }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.hex(0x101214))
+        })
+    }
 }

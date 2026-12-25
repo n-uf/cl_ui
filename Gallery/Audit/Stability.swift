@@ -97,6 +97,8 @@ import SwiftUI
         Change("swatches", steps: 3) { s in SwatchRow(swatches: (0..<3).map { .init(id: $0, title: "\($0)", color: .orange) }, selected: s, none: "None") { _ in } },
         Change("a pair of pictures", steps: 2) { s in DotChoice(options: [.init(id: 0, title: "none", picture: dot("app")), .init(id: 1, title: "while open", picture: dot("app.badge"))], selection: .constant(s)) },
         Change("a profile tile", steps: 2) { s in TileKey(selected: s == 1) { TileText(title: "Personal", sub: "signed in") } },
+        // (the style, the letters, the marker and the muting change; the badge keeps its place)
+        Change("a badge", steps: Samples.badges.count) { s in Samples.badge(Samples.badges[s]) },
         Change("the stepper", steps: 3) { s in ValueStepper(text: ["5 min", "30 min", "1 hour"][s], values: ["5 min", "30 min", "1 hour"], down: {}, up: {}) },
         Change("a check that ends", steps: 3) { s in DoctorRow(label: "The helper", status: [.checking, .ok, .problem][s], detail: "Looked at just now", first: true) },
         Change("numbers that get old", steps: 3) { s in UsageMeterBar(UsageMeterValue(name: "Week", percent: [40, 96, 40][s], tone: s == 1 ? .crimson : .green, stale: s == 2), style: .segments(12), height: 9) },
@@ -132,15 +134,29 @@ import SwiftUI
         let press = NSSelectorFromString("accessibilityPerformPress")
         guard switchKey.object.responds(to: press) else { return ["the switch can't be pressed by a screen reader"] }
         switchKey.object.perform(press)
-        var bad: Set<String> = [], values: [String] = []
-        let end = Date().addingTimeInterval(3.2)
-        while Date() < end {
-            stage.settle(0.05)
-            bad.formUnion(Change.moved(start, stage.frames).map { "a slow switch, pressed, \(v): \($0)" })
-            if let k = key(), values.last != k.value { values.append(k.value) }
+        var bad: Set<String> = [], polled: [String] = []
+        func look(_ until: Date, orBack: Bool) {
+            while Date() < until, !(orBack && turns(polled) == there) {
+                stage.settle(0.05)
+                bad.formUnion(Change.moved(start, stage.frames).map { "a slow switch, pressed, \(v): \($0)" })
+                if let k = key() { polled.append(k.value) }
+            }
         }
+        // it takes some two seconds, on a busy machine many more; then a little longer, for what moves late (the reason fading in)
+        look(Date().addingTimeInterval(deadline), orBack: true)
+        look(Date().addingTimeInterval(0.8), orBack: false)
         // it went on and came back; anything else, and the press did nothing and this proves nothing
-        if switchKey.value != "0" || values != ["1", "0"] { bad.insert("the pressed switch said \(switchKey.value), then \(values): it should go on and come back") }
+        if switchKey.value != "0" || turns(polled) != there { bad.insert("the pressed switch said \(switchKey.value), then \(turns(polled)): it should go on and come back") }
         return bad.sorted()
+    }
+
+    /// The longest a switch may take to go on and come back.
+    static let deadline: TimeInterval = 15
+    static let there = ["1", "0"]
+
+    /// What a pressed switch said, look after look, as the turns it took. The looks before it first says it is on show only that the
+    /// press hasn't come through yet: they are no turn. One that never goes on took none.
+    public static func turns(_ polled: [String]) -> [String] {
+        polled.drop { $0 == "0" }.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
     }
 }

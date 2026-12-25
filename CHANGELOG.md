@@ -11,7 +11,17 @@ All notable changes to cl_ui are listed here, newest first, one line per change.
   Black; darker `faint`, `print`, `link`, `caution`, `danger`, `ok`, level colours and stale amber on Silver; a display's second part is
   stronger on every face. `levelColor` gives the face's ink on Std and Black too. `LevelPalette`'s fills are as they were.
 - **`TokenColor.solidInk(on:)`:** black or white for words on a fill, whichever reads best.
-- CI never cancels a run on main; the lint refuses key-shaped strings and personal paths.
+- **`IdentityBadgeView`:** whose something is, in 18 to 22 pt: one to three letters (`.monogram`), letters in a ring (`.ring`), one of
+  sixteen symbols (`.emblem`, `IdentityBadgeSymbols`) or the app's own picture (`.usageTile`), with a provider's marker in the corner
+  (`IdentityProviderPip`) and a muted look. `IdentityBadgeSpec` and `IdentityBadgeLayout` are values in `CLUITokens`, for an AppKit drawing.
+- `TokenColor` is `Codable`.
+- **A profile tile stays put.** A `TileKey` paints the same pixels chosen or not, and the change fades (not with Reduce motion).
+- **Silver, and dimmed tones, at 4.5:1.** `ColumnHead` is burnt orange on Silver; `SegTabs` has dark print on a light track there
+  (`SegTabsLook.colours(_:)`); a display's second part keeps more of its colour in the tones (`Tone.dimInk(_:)`).
+- With Reduce motion an on/off key changes at once even inside the app's own `withAnimation`.
+- A `FaceTheme` is held to 16 bytes, a reference and three small fields.
+- CI never cancels a run on main; the lint refuses key-shaped strings and personal paths, in a file whose name starts with a dash too,
+  and fails where there is nothing to scan; the bench's slow switch waits out a busy machine.
 
 ## 26.12.2
 

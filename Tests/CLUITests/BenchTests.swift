@@ -24,6 +24,15 @@ import XCTest
 
     func testASlowSwitchReallyPressedMovesNothing() { XCTAssertEqual(LiveSwitch.faults(Variant()), []) }
 
+    /// Looks before the press comes through are no turn; a press that does nothing, or a switch that stays on, is still told.
+    func testASlowSwitchsTurnsAreCountedFromWhenItGoesOn() {
+        XCTAssertEqual(LiveSwitch.turns(["0", "0", "1", "1", "0", "0"]), ["1", "0"])
+        XCTAssertEqual(LiveSwitch.turns(["1", "0"]), ["1", "0"])
+        XCTAssertEqual(LiveSwitch.turns(["0", "0"]), [])
+        XCTAssertEqual(LiveSwitch.turns(["0", "1", "1"]), ["1"])
+        XCTAssertEqual(LiveSwitch.turns(["1", "0", "1"]), ["1", "0", "1"])
+    }
+
     func testIncreasedContrastReachesAA() { for f in Face.allCases { XCTAssertEqual(Audits.contrast(f), []) } }
 
     // MARK: The audits see a fault

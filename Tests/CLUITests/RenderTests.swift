@@ -108,6 +108,86 @@ import XCTest
         } }
     }
 
+    /// A tile chosen or not: the same outline, hard edge and shadow, and the lit strip's glow stays inside them.
+    func testATilePaintsTheSamePixelsChosenOrNot() throws {
+        for f in Face.allCases { for hc in [false, true] {
+            let boxes = try [false, true].map { on in
+                try painted(TileKey(selected: on) { TileText(title: "Personal", sub: "signed in") }.controlState(.idle).face(f, highContrast: hc))
+            }
+            XCTAssertGreaterThanOrEqual(boxes[0].height, 84, "\(f), contrast \(hc): the tile is 42 pt high")
+            XCTAssertEqual(boxes[1], boxes[0], "\(f), contrast \(hc): a chosen tile paints other pixels")
+        } }
+    }
+
+    // MARK: The identity badge
+
+    /// Every style, muted or not, fills the same square; the marker is painted over the corner, only to the right and down.
+    func testABadgePaintsTheSameSquareInEveryStyle() throws {
+        for f in Face.allCases { for hc in [false, true] {
+            func box(_ style: IdentityBadgeStyle, on: Bool, pip: Bool) throws -> CGRect {
+                try painted(Samples.badge(IdentityBadgeSpec(name: "Work", style: style, tint: .hex(0x6366f1), symbol: "globe", providerPip: pip ? Samples.pip : nil, enabled: on)).face(f, highContrast: hc))
+            }
+            for style in IdentityBadgeStyle.allCases { for on in [true, false] {
+                XCTAssertEqual(try box(style, on: on, pip: false), CGRect(x: 40, y: 40, width: 40, height: 40), "\(f), contrast \(hc), \(style), on \(on)")
+                // (5 pt further: the marker's reach and its halo; one pixel more may be the circle's soft edge)
+                let marked = try box(style, on: on, pip: true)
+                XCTAssertEqual(marked.origin, CGPoint(x: 40, y: 40)); XCTAssertEqual(marked.width, marked.height)
+                XCTAssertTrue((50...51).contains(marked.width), "\(marked) in \(f), contrast \(hc), \(style), on \(on), marked")
+            } }
+        } }
+    }
+
+    /// What is drawn differs from style to style, with the marker, and muted; a screen reader hears whose it is and that it is off.
+    func testABadgeShowsItsStyleItsMarkerAndThatItIsOff() throws {
+        func picture(_ spec: IdentityBadgeSpec) throws -> Data { try XCTUnwrap(Stage(Samples.badge(spec).padding(10), Variant(width: 60)).png()) }
+        let all = try Samples.badges.map(picture)
+        XCTAssertEqual(Set(all).count, all.count)
+        let bare = IdentityBadgeSpec(name: "Work", style: .usageTile, tint: .hex(0x6366f1)), v = Variant(width: 60)
+        var letters = bare; letters.style = .monogram
+        XCTAssertEqual(Stage(IdentityBadgeView(bare).padding(10), v).png(), Stage(IdentityBadgeView(letters).padding(10), v).png())
+        XCTAssertNotEqual(Stage(Samples.badge(bare).padding(10), v).png(), Stage(IdentityBadgeView(letters).padding(10), v).png())
+        // a badge in a disabled view is drawn as one that is off
+        var off = letters; off.enabled = false
+        XCTAssertEqual(Stage(IdentityBadgeView(letters).disabled(true).padding(10), v).png(), Stage(IdentityBadgeView(off).padding(10), v).png())
+
+        off.providerPip = Samples.pip
+        let said = Stage(IdentityBadgeView(off), v).elements.filter { !$0.label.isEmpty }
+        XCTAssertEqual(said.map(\.label), ["Work, First"]); XCTAssertEqual(said.map(\.value), ["unavailable"])
+    }
+
+    // MARK: Reduce motion
+
+    @MainActor private final class Turn: ObservableObject { @Published var on = false }
+    private struct Turning<V: View>: View {
+        @ObservedObject var turn: Turn
+        let still: Bool
+        @ViewBuilder let view: (Bool) -> V
+        var body: some View { view(turn.on).padding(12).environment(\._accessibilityReduceMotion, still) }
+    }
+
+    /// Whether a view is as it will be right after the app changes it in a long animation of its own.
+    private func isAtOnce<V: View>(still: Bool, @ViewBuilder _ view: @escaping (Bool) -> V) throws -> Bool {
+        let turn = Turn(), stage = Stage(Turning(turn: turn, still: still, view: view), Variant(width: 120))
+        let before = try XCTUnwrap(stage.png())
+        withAnimation(.linear(duration: 1.5)) { turn.on = true }
+        stage.settle(0.05)
+        let soon = try XCTUnwrap(stage.png())
+        stage.settle(2)
+        let after = try XCTUnwrap(stage.png())
+        XCTAssertNotEqual(before, after, "the change shows nothing")
+        return soon == after
+    }
+
+    func testWithReduceMotionASwitchAndABadgeChangeAtOnce() throws {
+        // (each part of the key: its face and lamp, and its fading when unavailable)
+        func key(_ on: Bool) -> some View { LEDSwitchKey(on: on) {} }
+        func fading(_ on: Bool) -> some View { LEDSwitchKey(on: true) {}.disabled(on) }
+        func badge(_ on: Bool) -> some View { IdentityBadgeView(IdentityBadgeSpec(name: on ? "Work" : "Home", style: on ? .ring : .monogram, tint: .hex(on ? 0xeab308 : 0x6366f1))) }
+        XCTAssertTrue(try isAtOnce(still: true, key)); XCTAssertTrue(try isAtOnce(still: true, fading)); XCTAssertTrue(try isAtOnce(still: true, badge))
+        // without it they move: the check can see a movement
+        XCTAssertFalse(try isAtOnce(still: false, fading)); XCTAssertFalse(try isAtOnce(still: false, badge))
+    }
+
     // MARK: Behind a window and a panel
 
     /// Both run on this macOS, in every face and contrast, and leave what they are behind where it was. The system draws a window's
