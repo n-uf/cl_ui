@@ -5,6 +5,13 @@ All notable changes to cl_ui are listed here, newest first, one line per change.
 
 ## Unreleased
 
+- **`IdentityBadgePainter` and `MeterPainter`:** the identity badge and the usage meter drawn into a `CGContext` without SwiftUI, for a Dock
+  tile, a menu item, a menu bar item or a widget; `IdentityBadgePainter.image(_:theme:)` is the badge as an `NSImage`. `UsageMeterValue`
+  is in `CLUITokens` now, still seen through `import cl_ui`.
+- **A tile's second line at 4.5:1** on every face (`TileText.subInk(_:)`), at full strength on Std and Black.
+- **A latched key's glow stays on the key,** as a tile's does: `PageKeys`, `KeyPicker`, `WrapChips` and `.primary` keys too.
+- With Reduce motion the light under the pointer and the focus ring of a switch's key and of a tile change at once as well.
+- A badge says no comma after its name where the provider's label is blank; its letters are measured by CoreText, on any thread.
 - **Keys and switches stay put.** A key or switch paints the same pixels up, held and pressed: its outline, hard edge and shadow no
   longer move or shrink, only its face changes, and the change fades (not with Reduce motion). A latched Silver key now keeps its shadow.
 - **Words at 4.5:1 without Increase contrast too.** Lighter `faint`, level grey, red and crimson, key legend and menu prompt on Std and

@@ -63,8 +63,13 @@ public struct KeyLook<Content: View>: View {
             .frame(height: height)
             .labelEdgeWatch("(a key)")
             .overlay {
-                ZStack { if latched { LampStrip(color: lamp, lit: lampLit) } else if kind == .primary { LampStrip(color: lamp).padding(.horizontal, 1) } }
-                    .animation(motion, value: latched)
+                // (the strip's glow lights the key, not what is above it: lit or not, up or pressed, a key paints the same pixels)
+                let edge = RoundedRectangle(cornerRadius: radius, style: .continuous)
+                ZStack {
+                    if latched { LampStrip(color: lamp, lit: lampLit).clipShape(edge) }
+                    else if kind == .primary { LampStrip(color: lamp).padding(.horizontal, 1).clipShape(edge) }
+                }
+                .animation(motion, value: latched)
             }
             .offset(y: travel)
             .animation(motion, value: travel)

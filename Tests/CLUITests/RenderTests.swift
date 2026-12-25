@@ -119,6 +119,34 @@ import XCTest
         } }
     }
 
+    /// A key up, held, latched and pressed, of every kind: the same outline, hard edge and shadow, and the strip's glow stays inside them.
+    func testAKeyPaintsTheSamePixelsLatchedOrNot() throws {
+        for f in Face.allCases { for hc in [false, true] { for kind in KeyKind.allCases {
+            func box(pressed: Bool = false, latched: Bool = false, held: Bool = false, lampLit: Bool = true) throws -> CGRect {
+                try painted(KeyLook(kind: kind, pressed: pressed, latched: latched, held: held, lampLit: lampLit, height: 22) { Text("Week") }.face(f, highContrast: hc))
+            }
+            let up = try box(), what = "\(f), contrast \(hc), \(kind)"
+            XCTAssertGreaterThanOrEqual(up.height, 44, "\(what): the key is 22 pt high")
+            XCTAssertEqual(try box(latched: true), up, "\(what): latched"); XCTAssertEqual(try box(latched: true, lampLit: false), up, "\(what): latched, its strip dark")
+            XCTAssertEqual(try box(held: true), up, "\(what): held"); XCTAssertEqual(try box(pressed: true), up, "\(what): pressed")
+            XCTAssertEqual(try box(pressed: true, latched: true), up, "\(what): latched and pressed")
+        } } }
+    }
+
+    /// The pickers made of such keys, one key each, chosen or not.
+    func testPickersOfKeysPaintTheSamePixelsChosenOrNot() throws {
+        for f in Face.allCases { for hc in [false, true] {
+            func box<V: View>(_ view: V) throws -> CGRect { try painted(view.controlState(.idle).face(f, highContrast: hc)) }
+            let what = "\(f), contrast \(hc)"
+            let page = try [0, 1].map { try box(PageKeys(options: [0], selection: .constant($0), title: { _ in "Settings" })) }
+            XCTAssertEqual(page[0], page[1], "\(what): page keys")
+            let strip = try [0, 1].map { try box(KeyPicker(options: [0], selection: .constant($0), title: { _ in "Week" })) }
+            XCTAssertEqual(strip[0], strip[1], "\(what): a strip of keys")
+            let chips = try [true, false].map { try box(WrapChips(items: [("Mornings", $0)]) { _ in }) }
+            XCTAssertEqual(chips[0], chips[1], "\(what): chips")
+        } }
+    }
+
     // MARK: The identity badge
 
     /// Every style, muted or not, fills the same square; the marker is painted over the corner, only to the right and down.
@@ -162,7 +190,24 @@ import XCTest
         @ObservedObject var turn: Turn
         let still: Bool
         @ViewBuilder let view: (Bool) -> V
-        var body: some View { view(turn.on).padding(12).environment(\._accessibilityReduceMotion, still) }
+        var body: some View { view(turn.on).padding(12).reduceMotionInTests(still) }
+    }
+
+    private final class Seen { var still: Bool? }
+    private struct Reader: View {
+        let seen: Seen
+        @Environment(\.accessibilityReduceMotion) private var still
+        var body: some View { seen.still = still; return Color.clear.frame(width: 10, height: 10) }
+    }
+
+    /// The tests' way to set Reduce motion is not SwiftUI's promise (`reduceMotionInTests`): where it no longer reaches a view, what it would
+    /// show can't be judged here, and the test says so instead of failing for it.
+    private func needsReduceMotionSeam() throws {
+        for still in [true, false] {
+            let seen = Seen()
+            _ = Stage(Reader(seen: seen).reduceMotionInTests(still), Variant(width: 60))
+            try XCTSkipUnless(seen.still == still, "\\._accessibilityReduceMotion no longer sets \\.accessibilityReduceMotion: turn Reduce motion on by hand and look")
+        }
     }
 
     /// Whether a view is as it will be right after the app changes it in a long animation of its own.
@@ -178,7 +223,23 @@ import XCTest
         return soon == after
     }
 
+    /// The pointer's touch of light, a press and the focus ring, on a switch's key and on a tile, and a tile being chosen.
+    func testWithReduceMotionTheLightAndTheFocusRingChangeAtOnce() throws {
+        try needsReduceMotionSeam()
+        // (drawn as one picture: a touch of light is a filter on the window's layers, which a picture taken offscreen leaves out)
+        func key(_ s: CLControlState) -> some View { LEDSwitchKey(on: false) {}.controlState(s).padding(6).drawingGroup() }
+        func tile(_ s: CLControlState) -> some View { TileKey(selected: false) { TileText(title: "Work", sub: "on") }.controlState(s).padding(6).drawingGroup() }
+        for s in [CLControlState.hover, .pressed, .focused] {
+            XCTAssertTrue(try isAtOnce(still: true) { key($0 ? s : .idle) }, "a switch, \(s)")
+            XCTAssertTrue(try isAtOnce(still: true) { tile($0 ? s : .idle) }, "a tile, \(s)")
+        }
+        XCTAssertTrue(try isAtOnce(still: true) { on in TileKey(selected: on) { TileText(title: "Work", sub: "on") } })
+        // without it they move: the check can see a movement
+        XCTAssertFalse(try isAtOnce(still: false) { key($0 ? .hover : .idle) }); XCTAssertFalse(try isAtOnce(still: false) { tile($0 ? .hover : .idle) })
+    }
+
     func testWithReduceMotionASwitchAndABadgeChangeAtOnce() throws {
+        try needsReduceMotionSeam()
         // (each part of the key: its face and lamp, and its fading when unavailable)
         func key(_ on: Bool) -> some View { LEDSwitchKey(on: on) {} }
         func fading(_ on: Bool) -> some View { LEDSwitchKey(on: true) {}.disabled(on) }
@@ -207,4 +268,11 @@ import XCTest
             XCTAssertGreaterThan(apart(try p.at(0.5, middle), try p.at(8, middle)), 0.3, "\(v)")
         } }
     }
+}
+
+extension View {
+    /// Tests only: Reduce motion as if the person had it on, or off. SwiftUI's own `\.accessibilityReduceMotion` can only be read, and the
+    /// underscored key that sets it is no promise of Apple's: it stands here and nowhere else (the lint refuses it in Sources), and
+    /// `needsReduceMotionSeam` skips the tests that need it should it stop working. Should it stop compiling, return `self` here.
+    fileprivate func reduceMotionInTests(_ still: Bool) -> some View { environment(\._accessibilityReduceMotion, still) }
 }

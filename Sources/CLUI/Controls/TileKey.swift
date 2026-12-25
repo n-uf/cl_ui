@@ -31,6 +31,8 @@ public struct TileKey<Content: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             .controlFeedback(radius: 4)
+            // (last, as on the switch's key: with Reduce motion the light and the focus ring too are at once as they will be)
+            .motionless(still)
     }
 }
 
@@ -44,13 +46,21 @@ public struct TileText: View {
     public init(title: String, sub: String, lamp: AnyView? = nil) {
         self.title = title; self.sub = sub; self.lamp = lamp
     }
+
+    /// How strong the second line is: 4.5:1 or more anywhere on a key's face, up and down. Std's and Black's gunmetal leaves the legend
+    /// no room to be dimmed: there its size, weight and small letters alone make it the quieter line.
+    public nonisolated static func subStrength(_ face: FaceTheme) -> Double { face.highContrast ? 0.9 : face.light ? 0.8 : 1 }
+
+    /// The second line's print on a tile.
+    public nonisolated static func subInk(_ face: FaceTheme) -> TokenColor { face.ink.legend.opacity(subStrength(face)) }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 if let lamp { lamp }
                 Text(title).font(.system(size: 10.5, weight: .bold)).tracking(1).textCase(.uppercase).lineLimit(1).labelEdgeWatch(title)
             }
-            Text(sub).font(.system(size: 10.5)).opacity(face.highContrast ? 0.9 : 0.65).lineLimit(1).labelEdgeWatch(sub)
+            Text(sub).font(.system(size: 10.5)).opacity(Self.subStrength(face)).lineLimit(1).labelEdgeWatch(sub)
         }
         .fixedSize()
     }

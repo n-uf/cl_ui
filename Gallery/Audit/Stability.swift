@@ -67,6 +67,8 @@ import SwiftUI
         }
         .controlState(state))
     }
+    /// (an `AnyView` like the rest: the conformance of a `some View` from another module may be another actor's, so it can't be a change's own)
+    private static func sheet(_ state: CLControlState) -> AnyView { AnyView(Samples.sheet().controlState(state)) }
 
     public static let all: [Change] = [
         Change("a switch turned", steps: 3) { s in SSwitch(isOn: .constant(s % 2 == 1), on: "shown and alerted", off: "left out") },
@@ -106,7 +108,7 @@ import SwiftUI
         Change("a field", steps: 3) { s in WellField(placeholder: "Name", text: .constant(["", "Sample", "A longer sample"][s]), takesFocus: false, cursor: s == 1 ? .snapshotCaret : .snapshot) },
         Change("a line field that gets the focus and gives it back", steps: 3) { s in lineFields(s == 1 ? .focused : .idle) },
         // every control on the sheet, from state to state
-        Change("the pointer, a press, the focus, unavailable", steps: CLControlState.allCases.count) { s in Samples.sheet().controlState(CLControlState.allCases[s]) },
+        Change("the pointer, a press, the focus, unavailable", steps: CLControlState.allCases.count) { s in sheet(CLControlState.allCases[s]) },
     ]
 }
 
