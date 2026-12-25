@@ -1,45 +1,7 @@
-// How much of a limit is used, as a bar: plain numbers in, no rule of its own. The app says the level; the bar never works it out.
+// How much of a limit is used, as a bar: a `UsageMeterValue` in, no rule of its own. The app says the level; the bar never works it out.
+// (Where no SwiftUI is, `MeterPainter` draws the same bar.)
 
 import SwiftUI
-
-/// What a meter shows, in plain values.
-public struct UsageMeterValue: Hashable, Sendable {
-    /// What is measured ("Week"): read out, not drawn.
-    public var name: String
-    /// 0…100, or nil when there is no number.
-    public var percent: Double?
-    public var tone: LevelTone
-    /// Old numbers: the lit part is hatched and grey.
-    public var stale: Bool
-    /// How much of the window has passed, 0…100, for the tick across the bar; nil: no tick.
-    public var elapsed: Double?
-
-    public init(name: String, percent: Double?, tone: LevelTone, stale: Bool = false, elapsed: Double? = nil) {
-        self.name = name; self.percent = percent; self.tone = tone; self.stale = stale; self.elapsed = elapsed
-    }
-
-    /// The lit share, 0…1.
-    var share: CGFloat { MeterNumber.share(percent ?? 0) }
-
-    /// How many of `count` segments are lit: the nearest number, but anything above 0 lights the first (3 % never reads as nothing).
-    func lit(of count: Int) -> Int { share > 0 ? max(1, Int((share * CGFloat(count)).rounded())) : 0 }
-
-    /// "38%", with "old numbers" and the window's share when they apply.
-    public var spoken: String {
-        [percent.flatMap(MeterNumber.said) ?? "no number", stale ? "old numbers" : nil,
-         elapsed.flatMap(MeterNumber.said).map { "\($0) of the window gone" }].compactMap { $0 }.joined(separator: ", ")
-    }
-}
-
-/// The percents the meters are given, drawn and said. One that is no number (0/0, 1/0) is drawn as nothing and never said.
-enum MeterNumber {
-    /// 0…1 along a bar.
-    static func share(_ percent: Double) -> CGFloat { percent.isFinite ? CGFloat(min(max(percent, 0), 100)) / 100 : 0 }
-    /// "38%", or nil for no number (or one no whole number holds).
-    static func said(_ percent: Double) -> String? { Int(exactly: percent.rounded()).map { "\($0)%" } }
-    /// Where a tick `tick` wide has its middle at `share` of a bar `width` wide: inside the bar's ends, also in a bar narrower than it.
-    static func x(_ share: CGFloat, tick: CGFloat, in width: CGFloat) -> CGFloat { min(max(width * share, tick / 2), max(width - tick / 2, tick / 2)) }
-}
 
 public struct UsageMeterBar: View {
     public enum Style: Hashable, Sendable {
@@ -98,7 +60,7 @@ public struct UsageMeterBar: View {
 
     private func segments(_ count: Int) -> some View {
         let lit = value.lit(of: count)
-        return HStack(spacing: 3) {
+        return HStack(spacing: MeterPainter.segmentGap) {
             ForEach(0..<count, id: \.self) { i in
                 let c = paint(segmentTone?(Double(i + 1) / Double(count) * 100) ?? value.tone)
                 let on = i < lit, plain = value.stale || face.highContrast, onLight = face.active && face.light
@@ -117,8 +79,8 @@ public struct UsageMeterBar: View {
 struct ElapsedTick: View {
     let elapsed: Double
     let barHeight: CGFloat
-    static let width: CGFloat = 1.5
-    static func height(forBar h: CGFloat) -> CGFloat { h + (h < 4 ? 3 : 4) }
+    static let width = MeterPainter.elapsedWidth
+    static func height(forBar h: CGFloat) -> CGFloat { MeterPainter.elapsedHeight(forBar: h) }
     /// Its place along a bar `width` wide, kept inside the bar's ends.
     static func x(_ elapsed: Double, in width: CGFloat) -> CGFloat { MeterNumber.x(MeterNumber.share(elapsed), tick: Self.width, in: width) }
     @Environment(\.face) private var face

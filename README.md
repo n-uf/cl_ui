@@ -18,7 +18,7 @@ addresses takes a slot or a plain value; the app supplies it. Source only, no th
 
 | Library | What it is | Imports |
 |---|---|---|
-| `CLUITokens` | The look as values: `Face`, `FaceTheme`, the space, corner, type and motion scales, `LevelPalette`, `HatchSpec`, `TokenColor`, `IdentityBadgeSpec` and its layout. Links into a plug-in that has no SwiftUI. | AppKit, CoreGraphics, Foundation |
+| `CLUITokens` | The look as values: `Face`, `FaceTheme`, the space, corner, type and motion scales, `LevelPalette`, `HatchSpec`, `TokenColor`, `IdentityBadgeSpec` and its layout, `UsageMeterValue`; and `IdentityBadgePainter` and `MeterPainter`, which draw into a `CGContext`. Links into a plug-in that has no SwiftUI. | AppKit, CoreGraphics, CoreText, Foundation |
 | `CLUI` | The look as views, in four folders: `Surfaces`, `Primitives`, `Controls`, `Meters`. Brings `CLUITokens` with it. | SwiftUI, AppKit, Foundation |
 | `cl_ui` | `CLUI` under the name the apps already import. | |
 
@@ -44,6 +44,16 @@ Its letters are black or white, whichever reads best on the colour.
 let pip = IdentityProviderPip(label: "First", tint: .hex(0x14b8a6), glyph: "sparkles")
 IdentityBadgeView(IdentityBadgeSpec(name: "Work laptop", tint: .hex(0x6366f1), providerPip: pip.shown(providers: 2)))   // WL
 IdentityBadgeView(IdentityBadgeSpec(name: "Work laptop", style: .usageTile, tint: .hex(0x6366f1))) { MyUsagePicture() }
+```
+
+Where there is no SwiftUI (a Dock tile, a menu item, a menu bar item, a widget's picture) the same badge and the same meter are painted
+into a `CGContext`, on any thread. The badge grows with its place. `flipped`: y runs down in the context.
+
+```swift
+let theme = FaceTheme.of(.std, highContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
+IdentityBadgePainter.draw(badge, theme: theme, in: ctx, rect: CGRect(x: 8, y: 56, width: 64, height: 64))
+MeterPainter.draw(UsageMeterValue(name: "Week", percent: 62, tone: .amber, elapsed: 40), theme: theme, in: ctx, rect: CGRect(x: 8, y: 12, width: 112, height: 9))
+menuItem.image = IdentityBadgePainter.image(badge, theme: theme)
 ```
 
 ## Build

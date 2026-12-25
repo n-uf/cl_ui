@@ -37,6 +37,9 @@ import CLUITokens
         t.ink.text.nsColor.setFill(); r.fill()
         LevelPalette.nsColor(.crimson, role: .tile).setFill(); r.fill()
         HatchSpec.stale(light: false).fill(NSBezierPath(rect: r))
+        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        IdentityBadgePainter.draw(IdentityBadgeSpec(name: "Work", style: .emblem, tint: .hex(0x6366f1), symbol: "terminal"), theme: t, in: ctx, rect: r)
+        MeterPainter.draw(UsageMeterValue(name: "Week", percent: 62, tone: .amber, stale: true, elapsed: 40), theme: t, in: ctx, rect: r)
     }
 }
 SWIFT

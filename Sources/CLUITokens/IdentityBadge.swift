@@ -1,9 +1,9 @@
 // A small badge that says whose something is, on three channels: a colour, letters or a symbol, and a marker in its corner for the
 // provider. Values only: what is asked for (`IdentityBadgeSpec`) and what is drawn for it on a face (`IdentityBadgeLayout`). CLUI
-// draws it (`IdentityBadgeView`); an AppKit drawing can draw the same from the layout.
+// draws it as a view (`IdentityBadgeView`), `IdentityBadgePainter` into a CGContext, both from the layout.
 
-import AppKit
 import CoreGraphics
+import CoreText
 import Foundation
 
 /// How a badge shows whose it is.
@@ -126,7 +126,8 @@ public struct IdentityBadgeSpec: Hashable, Codable, Sendable {
     /// What a screen reader says: the name, then the provider where it is marked.
     public var spoken: String {
         let own = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [own.isEmpty ? letters : own, providerPip?.label ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        let provider = (providerPip?.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return [own.isEmpty ? letters : own, provider].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 
@@ -155,6 +156,8 @@ public struct IdentityBadgeLayout: Hashable, Sendable {
     public let outline: TokenColor
     /// The corner marker; nil: none.
     public let pip: Pip?
+    /// The badge is off. Its colours say so already; the app's own picture (`.tile`) is still to be faded.
+    public let muted: Bool
 
     public struct Pip: Hashable, Sendable {
         public let mark: Mark
@@ -187,6 +190,7 @@ public struct IdentityBadgeLayout: Hashable, Sendable {
         case .monogram, .ring, .usageTile: mark = .letters(spec.letters)
         }
 
+        muted = !on
         self.side = side
         radius = ring ? side / 2 : (side * 0.26).rounded()
         bandWidth = ring ? max(1.5, side * 0.1) : 0
@@ -215,8 +219,24 @@ public struct IdentityBadgeLayout: Hashable, Sendable {
         case .symbol: return min(side * 0.52, room * 0.8)
         case .letters(let s):
             let share: CGFloat = s.count <= 1 ? 0.6 : s.count == 2 ? 0.48 : 0.4
-            let wide = (s as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 100, weight: .bold)]).width / 100
+            let wide = BadgeLetters.width(BadgeLetters.line(s, font: BadgeLetters.font(100))) / 100
             return min(side * share, wide > 0 ? room / wide : side)
         }
     }
+}
+
+/// A badge's letters as CoreText sets them, in the system's bold. A font and a line may be made on any thread, so a layout may be too;
+/// nothing is shared or kept here.
+enum BadgeLetters {
+    static func font(_ size: CGFloat) -> CTFont {
+        CTFontCreateUIFontForLanguage(.emphasizedSystem, size, nil) ?? CTFontCreateWithName("Helvetica-Bold" as CFString, size, nil)
+    }
+
+    static func line(_ s: String, font: CTFont, ink: TokenColor = .black) -> CTLine {
+        let look: [NSAttributedString.Key: Any] = [.init(kCTFontAttributeName as String): font, .init(kCTForegroundColorAttributeName as String): ink.cgColor]
+        return CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: look))
+    }
+
+    /// How far a line reaches along its baseline.
+    static func width(_ line: CTLine) -> CGFloat { CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)) }
 }

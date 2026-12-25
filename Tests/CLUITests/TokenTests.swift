@@ -2,7 +2,7 @@
 
 import AppKit
 import CLUIAudit
-import CLUITokens
+@testable import CLUITokens
 import XCTest
 
 final class TokenTests: XCTestCase {
@@ -161,6 +161,30 @@ final class TokenTests: XCTestCase {
         XCTAssertEqual([mark(nil), mark("sparkles"), mark("x"), mark("trash"), mark("")], [.letters("F"), .symbol("sparkles"), .letters("X"), .letters("T"), .letters("F")])
         XCTAssertEqual(IdentityBadgeSpec(name: "Work", tint: .black, providerPip: pip).spoken, "Work, First")
         XCTAssertEqual(IdentityBadgeSpec(name: "Work", tint: .black).spoken, "Work")
+    }
+
+    /// A provider with no name to say leaves no comma behind, and one with room round it none of the room.
+    func testABadgeSaysAProviderOnlyWhereItHasAName() {
+        func spoken(_ name: String, _ provider: String) -> String { IdentityBadgeSpec(name: name, tint: .black, providerPip: IdentityProviderPip(label: provider, tint: .black)).spoken }
+        for blank in ["", " ", "  \t", "\n", "\u{00A0}"] { XCTAssertEqual(spoken("Work", blank), "Work") }
+        XCTAssertEqual(spoken(" Work ", " First\n"), "Work, First")
+        XCTAssertEqual(spoken(" ", " First "), "?, First")
+    }
+
+    /// CoreText measures the letters as AppKit draws them, and a layout made on any thread is the one made on this.
+    func testABadgesLayoutIsTheSameOnEveryThread() {
+        for s in ["W", "WL", "WWW", "ÉL", "T7", "?"] {
+            let appKits = (s as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 100, weight: .bold)]).width
+            XCTAssertEqual(BadgeLetters.width(BadgeLetters.line(s, font: BadgeLetters.font(100))), appKits, accuracy: 0.1, s)
+        }
+        let specs = IdentityBadgeStyle.allCases.flatMap { style in ["Work laptop", "Wide W Words"].map { IdentityBadgeSpec(name: $0, style: style, tint: .hex(0x6366f1), symbol: "cube") } }
+        let here = specs.map { IdentityBadgeLayout($0, theme: .std) }, lock = NSLock()
+        nonisolated(unsafe) var others = 0
+        DispatchQueue.concurrentPerform(iterations: 64) { _ in
+            let same = specs.map { IdentityBadgeLayout($0, theme: .std) } == here
+            lock.withLock { if !same { others += 1 } }
+        }
+        XCTAssertEqual(others, 0)
     }
 
     func testABadgeGrowsWithTheTextWithinItsBounds() {
