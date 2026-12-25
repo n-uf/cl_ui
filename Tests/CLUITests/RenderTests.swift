@@ -67,6 +67,47 @@ import XCTest
         XCTAssertGreaterThan(try ring(without, with), 0.5)
     }
 
+    // MARK: A switch's key paints where it painted
+
+    /// The box of every pixel a view paints at all (any alpha, its shadow too), in pixels of a canvas with room round the view.
+    private func painted<V: View>(_ view: V) throws -> CGRect {
+        let renderer = ImageRenderer(content: view.padding(20))
+        renderer.scale = 2
+        let image = try XCTUnwrap(renderer.cgImage)
+        let w = image.width, h = image.height
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = try XCTUnwrap(ctx.data).bindMemory(to: UInt8.self, capacity: w * h * 4)
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0..<h { for x in 0..<w where px[(y * w + x) * 4 + 3] > 0 {
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        } }
+        XCTAssertGreaterThanOrEqual(maxX, 0, "nothing is painted")
+        XCTAssertTrue(minX > 0 && minY > 0 && maxX < w - 1 && maxY < h - 1, "the paint runs off the canvas")
+        return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+    }
+
+    /// Off, on, pressed, changing and failing: the key's outline, hard edge and shadow cover the same pixels in every one.
+    func testASwitchPaintsTheSamePixelsInEveryState() throws {
+        let states: [(String, Bool, SSwitch.Moment?, CLControlState)] = [
+            ("off", false, nil, .idle), ("on", true, nil, .idle),
+            ("off, pressed", false, nil, .pressed), ("on, pressed", true, nil, .pressed),
+            ("turning on", true, .changing(to: true), .idle), ("turning off", false, .changing(to: false), .idle),
+            ("failing, on", true, .failing, .idle), ("failing, off", false, .failing, .idle),
+        ]
+        for f in Face.allCases { for hc in [false, true] {
+            // no words: what is painted is the key alone
+            let boxes = try states.map { _, on, moment, state in
+                try painted(SSwitch(isOn: .constant(on), on: "", off: "", moment: moment).controlState(state).face(f, highContrast: hc))
+            }
+            XCTAssertGreaterThanOrEqual(boxes[0].height, 44, "\(f), contrast \(hc): the key is 22 pt high")
+            for (s, box) in zip(states, boxes) {
+                XCTAssertEqual(box, boxes[0], "\(f), contrast \(hc): \(s.0) paints other pixels than off")
+            }
+        } }
+    }
+
     // MARK: Behind a window and a panel
 
     /// Both run on this macOS, in every face and contrast, and leave what they are behind where it was. The system draws a window's
