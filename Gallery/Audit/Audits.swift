@@ -65,6 +65,7 @@ import SwiftUI
                             ("danger", i.danger), ("ok", i.ok)] { p.append((name, ink, plate + chassis + win)) }
         for tone in LevelTone.allCases { p.append(("level \(tone)", i.level(tone), plate + chassis + win)) }
         p.append(("legend", i.legend, key + down))
+        p.append(("a tile's second line", TileText.subInk(t), key + down))
         p.append(("page legend", i.pageLegend, page + pageDown))
         p.append(("primary legend", i.primaryLegend, primary))
         p.append(("track legend", i.trackLegend, track))
