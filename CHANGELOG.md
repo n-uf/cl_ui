@@ -5,6 +5,9 @@ All notable changes to cl_ui are listed here, newest first, one line per change.
 
 ## Unreleased
 
+- **Docs:** updated `CLAUDE.md` with `IdentityBadge`/`IdentityBadgePainter`/`MeterPainter`, `TokenColor.solidInk(on:)`,
+  `FaceTheme` flyweights, `TileKey` and offscreen bitmap paint-stability gates, `nuf-run --macos` check sets, and
+  `## Unreleased` vs boundary-release rules.
 - **`MeterPainter`, `IdentityBadgePainter`, and `UsageMeterValue`:** standardized finite-rect guards in both painters, horizontal end
   clipping of `MeterPainter`'s elapsed-time tick (preserving its vertical overhang), and `UsageMeterValue.lit(of:)` guards for
   zero/negative segment counts and `share >= 1`.

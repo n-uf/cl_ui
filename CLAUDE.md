@@ -1,52 +1,61 @@
-cl_ui: the look of the cl_* apps (cl_audit, cl_quick): tokens, shapes, controls, settings parts and meters, as SwiftUI and AppKit
-views. Two libraries: `CLUITokens` (the look as values, no SwiftUI) and `CLUI` over it; the apps write `import cl_ui`. See README.md.
+cl_ui: Tier 3 pure UI library for the `cl_*` apps (`cl_audit`, `cl_quick`, and future apps): tokens, shapes, controls,
+settings parts, badges, and meters, as SwiftUI and AppKit/CoreGraphics views and painters. Two libraries: `CLUITokens`
+(the look as values and CoreGraphics painters, zero SwiftUI) and `CLUI` over it; apps write `import cl_ui`. See
+`README.md`.
 
-- Look only. `CLUITokens` imports AppKit, CoreGraphics, CoreText and Foundation; `CLUI` imports SwiftUI, AppKit, Foundation and
-  `CLUITokens`; nothing else: no cl_kit module, no app module. It names no app, never logs, and has no preferences (`UserDefaults`,
-  `@AppStorage`), no files (`FileManager`), no processes (`Process`, `NSWorkspace`), no notifications (`NotificationCenter`) and no
-  `#if` check flags. `scripts/modules.sh` lints this before every build (`ui_lint`), and `scripts/lint.sh` proves the lint on planted
-  faults; keep it passing, never weaken it.
-- `CLUITokens` never gets SwiftUI, in any form: cl_audit's Dock tile plug-in links it alone. A colour is a `TokenColor` there; CLUI
-  adds the `Color`. `scripts/check-package.sh` proves it (sources, symbols, a plug-in linked with it alone).
-- Domain-free: a piece that needs to know about accounts, profiles, levels or addresses takes a slot (a generic view) or a
-  plain value (`LevelTone`, `UsageMeterValue`, a stand-in view), and the app supplies the rest. A meter never works out a level or a
-  pace. What is built only from cl_ui's own tokens and shapes and names no domain belongs here, even if one app uses it today.
-- macOS 13 APIs only (the apps' target); which macOS this is, is asked in `CLWindowChrome` and nowhere else (the lint checks).
-  Safe for an app extension (`-application-extension`). Swift 6 language mode. Source only: no Xcode project, no third-party
-  package, no `unsafeFlags` in `Package.swift` (a package with them can't be a dependency by version), no prebuilt binaries.
-- Two recipes build the same sources and both must stay green: `Package.swift` (modules `CLUITokens`, `CLUI`, and `cl_ui`, which
-  only re-exports CLUI) and `scripts/modules.sh` (modules `CLUITokens` and `cl_ui`), which the apps' own builds source today.
-- No renames, no API redesigns and no behaviour changes in a move. Type names are not prefixed: the module name
-  namespaces them. Test seams (a `static var`, a parameter marked "renders only") stay as they are; the apps' checks reach
-  internals (`ValueStepper.widest`) with `@testable import cl_ui` on a build with `-enable-testing`. That is `scripts/modules.sh`'s
-  `cl_ui`; in a SwiftPM build `cl_ui` only re-exports, so a `@testable` import there must name `CLUI`.
-- Contrast: words reach 4.5:1 on every face, with Increased Contrast and without; a new ink of words gets a row in `Audits.words`
-  (`Gallery/Audit/Audits.swift`).
-- Increased Contrast: every colour a control is drawn with has a value for it in `FaceTheme.of(_:highContrast:)`. Outlines and lamps
-  reach 3:1, no plate is brushed. A new outline or lamp gets a row in `Audits.pairs`.
-- Movement goes through `face.animation(_:reduceMotion:)`, which gives none with Reduce motion. Never a bare `.animation(.easeOut…)`.
-- Nothing moves: a control never shifts, grows or shrinks by more than half a point when it, or one beside it, changes state. Keep
-  room for the widest words, one font weight for both states, and put news in a place that is already there. A new control with
-  states gets a `Change` in `Gallery/Audit/Stability.swift`.
-- Every control a person can act on has `clFocusRing`, a name for a screen reader (in a row, the row's: `\.settingsRowLabel`), and says
-  when it is chosen. It goes into `Gallery/Audit/Samples.swift`, where the audits look at it.
-- A settings label is never cut (operator, 2026-12-13): no `lineLimit(1)` or fixed width on a label (`SRow` wraps it); a value
-  with a tooltip may be cut, a label may not. Every label carries a watch: `cutLabelWatch(_:font:)` on one that wraps,
-  `cutLineWatch` on one line in a place of its own, `labelEdgeWatch` on one as wide as its words. Checks read them with
-  `collectingCutLabels`; the gallery proves the detector.
-- `Gallery/main.swift` stays one file over `import cl_ui` alone: the apps' own gallery checks compile it. What needs more goes into
-  `Gallery/Audit` (a library, used by the bench and the tests) or `Gallery/Bench`.
-- Every change: the lint, the package check and the gallery are green (`scripts/lint.sh`, `scripts/check-package.sh`,
-  `scripts/gallery.sh`), the affected apps' touched render prefixes are unchanged (or the change is intended and listed in the
-  PR), one CHANGELOG line, and a calver tag. Try a change in an app without a tag first: edit here, then in the app's worktree
-  `CL_UI_LOCAL=<this worktree> ./build.sh --no-install` or its render prefixes; the app refuses to install or release while
-  `CL_UI_LOCAL` is set.
-- Changes are pull requests, each reviewed by someone (or some agent) other than its author; merge with `--rebase`. A release
-  is a pull request that sets `VERSION` and adds a CHANGELOG entry (`## <VERSION>`); once merged, `scripts/release.sh`
-  checks (the gallery green here and in CI on that commit, the entry there) and tags `v<VERSION>`. Tags are never moved or
-  reused.
-- Apps vendor a tag (`scripts/vendor.sh ui <tag>` in the app, which also records a content hash) and never edit their
-  copy; every app build checks the copy against its tag (`scripts/vendor.sh --check`). Apps may sit on different tags for a
-  while, since cl_ui is a leaf: any cl_ui tag works with any cl_kit tag. After a look change, bump both apps within a day.
-- Plain meaning: this is the look, not a kit. Logic, rules and state live in cl_kit or in the app; a chat, a model or a
-  preference never comes here.
+- **Look only:** `CLUITokens` imports AppKit, CoreGraphics, CoreText, and Foundation; `CLUI` imports SwiftUI, AppKit,
+  Foundation, and `CLUITokens`; nothing else — zero `cl_kit` imports, zero app or provider names, zero logging, no
+  preferences (`UserDefaults`, `@AppStorage`), no files (`FileManager`), no processes (`Process`, `NSWorkspace`), no
+  notifications (`NotificationCenter`), and no `#if` check flags. `scripts/modules.sh` lints this before every build
+  (`ui_lint`), and `scripts/lint.sh` proves the lint on planted faults; keep it passing, never weaken it.
+- **`CLUITokens` stays SwiftUI-free:** Dock tile plug-ins, widgets, and AppKit renderers link `CLUITokens` alone.
+  Colours are `TokenColor` values there (`CLUI` adds SwiftUI `Color`). `FaceTheme` is a reference-boxed flyweight held to
+  `<= 16` bytes (`TokenTests`). `scripts/check-package.sh` proves zero SwiftUI symbols and standalone plug-in linking.
+- **Identity badges & CoreGraphics painters:** `CLUITokens` owns the 3-channel `IdentityBadge` value model
+  (`IdentityBadgeSpec`, `IdentityBadgeLayout`, `IdentityBadgeSymbols`, `IdentityMonogram`, `IdentityProviderPip`),
+  CoreGraphics `IdentityBadgePainter` and `MeterPainter` (zero SwiftUI), and dynamic `#000000`/`#FFFFFF` WCAG AA ink
+  selection (`TokenColor.solidInk(on:)`, >= 4.5:1 on any fill; planned: OKLCH `IdentityPalette` in `CLUITokens`). `CLUI`
+  adds `IdentityBadgeView`.
+- **Domain-free admission:** A piece that needs to know about accounts, profiles, levels, or addresses takes a slot (a
+  generic view) or a plain value (`LevelTone`, `UsageMeterValue`, `IdentityBadgeSpec`, a stand-in view), and the app
+  supplies the rest. A meter never computes a level or pace. Anything built only from `cl_ui`'s own tokens and shapes
+  with zero domain policy belongs here on first creation, even if one app uses it today.
+- **Platform & build recipes:** macOS 13 APIs only (`CLWindowChrome` is the only place allowed to check macOS version,
+  enforced by lint). Safe for app extensions (`-application-extension`). Swift 6 language mode. Source only: no Xcode
+  project, no third-party package, no `unsafeFlags` in `Package.swift`, no prebuilt binaries. Two recipes build the same
+  sources and both must stay green: `Package.swift` (`CLUITokens`, `CLUI`, `cl_ui` re-export) and `scripts/modules.sh`
+  (`CLUITokens`, `cl_ui`).
+- **Stability of names & test seams:** No renames, API redesigns, or behaviour changes in a move. Type names are not
+  prefixed (the module namespaces them). Test seams (`static var`, "renders only" parameters) stay intact; `@testable`
+  imports name `cl_ui` under `scripts/modules.sh` and `CLUI` under SwiftPM.
+- **Contrast & Increased Contrast:** Words reach 4.5:1 on every face, with Increased Contrast and without; a new text ink
+  gets a row in `Audits.words` (`Gallery/Audit/Audits.swift`). Every drawn control colour has an Increased Contrast value
+  in `FaceTheme.of(_:highContrast:)`; outlines and lamps reach 3:1, no plate is brushed (`Audits.pairs`).
+- **Reduce Motion:** Movement goes through `face.animation(_:reduceMotion:)`, which returns `nil` with Reduce Motion.
+  Never use a bare `.animation(.easeOut…)`.
+- **Layout & paint stability (nothing moves):** A control never shifts, grows, or shrinks by more than `0.5 pt` when it
+  or a neighbour changes state (room for widest words, one font weight across states, fixed slot for status/errors).
+  `Gallery/Audit/Stability.swift` (`Change`, `LiveSwitch`) gates layout stability across states (including `TileKey` and
+  `SSwitch`), and `Tests/CLUITests/RenderTests.swift` enforces the offscreen rendered bitmap alpha-bounds gate (`0 px`
+  paint shift on `SSwitch`/`RaisedShape` across idle, pressed, on/off, changing, and failing states). Every new stateful
+  control gets a `Change` in `Gallery/Audit/Stability.swift`.
+- **Keyboard, screen reader, & cut-label watch:** Every interactive control has `clFocusRing`, an accessibility name (in
+  an `SRow`, `\.settingsRowLabel`), and reports its selected state (`Gallery/Audit/Samples.swift`). A settings label is
+  never cut: no `lineLimit(1)` or fixed width on a label (`SRow` wraps it). Every label carries a watch
+  (`cutLabelWatch(_:font:)`, `cutLineWatch`, `labelEdgeWatch`) verified via `collectingCutLabels`.
+- **`Gallery/main.swift`:** Stays one file over `import cl_ui` alone so apps' gallery checks can compile it directly;
+  shared audit/bench code lives in `Gallery/Audit` and `Gallery/Bench`.
+- **Checks & `$0` offload:**
+  - Local Mac checks run serially via `~/.claude/bin/heavy.sh`: `scripts/lint.sh`, `scripts/check-package.sh`, and
+    `scripts/gallery.sh`. To try an unreleased change in an app: `CL_UI_LOCAL=<this worktree> ./build.sh --no-install`
+    (the app refuses to install or release while `CL_UI_LOCAL` is set).
+  - Remote `$0` offload (`nuf.yaml`): Linux lint (`quick`, `full`) via `~/.claude/bin/nuf-run --by <stream> full`, and
+    macOS sets (`mac-package`, `mac-gallery`) via `~/.claude/bin/nuf-run --macos --by <stream> <set>`.
+- **PRs, `## Unreleased`, & boundary releases:** Changes are pull requests with CI green and an independent review; merge
+  with `--rebase`. Each PR adds one bullet under `## Unreleased` in `CHANGELOG.md` and never bumps `VERSION` or tags
+  mid-wave. Releases are cut cleanly at wave boundaries via a release PR that sets `VERSION` and moves `## Unreleased`
+  under `## <VERSION>`, after which `scripts/release.sh` verifies CI/gallery and tags `v<VERSION>`. Tags are never moved
+  or reused.
+- **Vendoring:** Apps vendor a tag (`scripts/vendor.sh ui <tag>`, recording a content hash) and never edit their copy
+  (`scripts/vendor.sh --check`). Because `cl_ui` is a leaf, any `cl_ui` tag works with any `cl_kit` tag.
+- **Plain meaning:** This is the look, not a kit. Logic, rules, and state live in `cl_kit` or in the app.
