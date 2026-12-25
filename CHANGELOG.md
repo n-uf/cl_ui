@@ -3,6 +3,16 @@
 All notable changes to cl_ui are listed here, newest first, one line per change. Calendar versions, `YY.M.R`, tagged
 `vYY.M.R` (see README ▸ Versions and release).
 
+## Unreleased
+
+- **Keys and switches stay put.** A key or switch paints the same pixels up, held and pressed: its outline, hard edge and shadow no
+  longer move or shrink, only its face changes, and the change fades (not with Reduce motion). A latched Silver key now keeps its shadow.
+- **Words at 4.5:1 without Increase contrast too.** Lighter `faint`, level grey, red and crimson, key legend and menu prompt on Std and
+  Black; darker `faint`, `print`, `link`, `caution`, `danger`, `ok`, level colours and stale amber on Silver; a display's second part is
+  stronger on every face. `levelColor` gives the face's ink on Std and Black too. `LevelPalette`'s fills are as they were.
+- **`TokenColor.solidInk(on:)`:** black or white for words on a fill, whichever reads best.
+- CI never cancels a run on main; the lint refuses key-shaped strings and personal paths.
+
 ## 26.12.2
 
 Two libraries, Swift 6, and a face for Increase contrast. `import cl_ui` stays; what an app may have to change is under

@@ -20,8 +20,10 @@ views. Two libraries: `CLUITokens` (the look as values, no SwiftUI) and `CLUI` o
   namespaces them. Test seams (a `static var`, a parameter marked "renders only") stay as they are; the apps' checks reach
   internals (`ValueStepper.widest`) with `@testable import cl_ui` on a build with `-enable-testing`. That is `scripts/modules.sh`'s
   `cl_ui`; in a SwiftPM build `cl_ui` only re-exports, so a `@testable` import there must name `CLUI`.
-- Increased Contrast: every colour a control is drawn with has a value for it in `FaceTheme.of(_:highContrast:)`. Words reach 4.5:1,
-  outlines and lamps 3:1, no plate is brushed. A new ink gets a row in `Audits.pairs` (`Gallery/Audit/Audits.swift`).
+- Contrast: words reach 4.5:1 on every face, with Increased Contrast and without; a new ink of words gets a row in `Audits.words`
+  (`Gallery/Audit/Audits.swift`).
+- Increased Contrast: every colour a control is drawn with has a value for it in `FaceTheme.of(_:highContrast:)`. Outlines and lamps
+  reach 3:1, no plate is brushed. A new outline or lamp gets a row in `Audits.pairs`.
 - Movement goes through `face.animation(_:reduceMotion:)`, which gives none with Reduce motion. Never a bare `.animation(.easeOut…)`.
 - Nothing moves: a control never shifts, grows or shrinks by more than half a point when it, or one beside it, changes state. Keep
   room for the widest words, one font weight for both states, and put news in a place that is already there. A new control with

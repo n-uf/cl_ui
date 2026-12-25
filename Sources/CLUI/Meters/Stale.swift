@@ -15,7 +15,7 @@ public struct StaleIcon: View {
 
     /// The amber old numbers are said in, on a light plate or a dark one.
     public static func amber(light: Bool, highContrast: Bool = false) -> TokenColor {
-        light ? .hex(highContrast ? 0x6b3700 : 0xa85f00) : .hex(highContrast ? 0xffc04d : 0xffb24a)
+        light ? .hex(highContrast ? 0x6b3700 : 0x733b00) : .hex(highContrast ? 0xffc04d : 0xffb24a)
     }
 
     /// The exclamation mark on that amber: white on the dark amber of a light plate, near-black on the bright one.

@@ -50,32 +50,46 @@ import SwiftUI
         }
     }
 
-    /// Every pair of an ink and what it is printed on, with the ratio it must reach: 4.5 for words, 3 for the parts of a control.
-    static func pairs(_ t: FaceTheme) -> [(what: String, ink: TokenColor, on: [TokenColor], least: Double)] {
+    /// An ink, what it is printed on, and the ratio it must reach.
+    typealias Pair = (what: String, ink: TokenColor, on: [TokenColor], least: Double)
+
+    /// Every ink of words on a face and what it is printed on: 4.5, with Increased Contrast and without.
+    static func words(_ t: FaceTheme) -> [Pair] {
         let i = t.ink
         let plate = seen(t.module.stops), chassis = seen(t.chassis.stops)
         let under = plate.last ?? .black
         let win = seen(t.win.stops, over: under), track = seen(t.track.stops, over: under), glass = seen(t.display.stops, over: under)
-        let strip = seen(t.strip, over: under)
         let key = seen(t.key.stops), down = seen(t.keyDown.stops), page = seen(t.pageKey.stops), pageDown = seen(t.pageKeyDown.stops), primary = seen(t.primary.stops)
-        var p: [(String, TokenColor, [TokenColor], Double)] = []
+        var p: [(String, TokenColor, [TokenColor])] = []
         for (name, ink) in [("text", i.text), ("soft", i.soft), ("muted", i.muted), ("faint", i.faint), ("print", i.print), ("link", i.link), ("caution", i.caution),
-                            ("danger", i.danger), ("ok", i.ok)] { p.append((name, ink, plate + chassis + win, 4.5)) }
+                            ("danger", i.danger), ("ok", i.ok)] { p.append((name, ink, plate + chassis + win)) }
+        for tone in LevelTone.allCases { p.append(("level \(tone)", i.level(tone), plate + chassis + win)) }
+        p.append(("legend", i.legend, key + down))
+        p.append(("page legend", i.pageLegend, page + pageDown))
+        p.append(("primary legend", i.primaryLegend, primary))
+        p.append(("track legend", i.trackLegend, track))
+        p.append(("menu text", i.menuText, [i.menuFill]))
+        p.append(("menu prompt", i.menuPrompt, [i.menuFill]))
+        for tone in DisplayWindow.Tone.allCases { p.append(("display \(tone)", tone.ink(t), glass)) }
+        p.append(("display, second part", i.displayText.opacity(DisplayWindow.dimStrength(t)), glass))
+        p.append(("stale words", StaleIcon.amber(light: t.light, highContrast: t.highContrast), plate + win))
+        return p.map { (what: $0.0, ink: $0.1, on: $0.2, least: 4.5) }
+    }
+
+    /// Increased Contrast's every pair: the words, and 3 for the parts of a control.
+    static func pairs(_ t: FaceTheme) -> [Pair] {
+        let i = t.ink
+        let plate = seen(t.module.stops), chassis = seen(t.chassis.stops)
+        let under = plate.last ?? .black
+        let win = seen(t.win.stops, over: under), track = seen(t.track.stops, over: under)
+        let strip = seen(t.strip, over: under)
+        let key = seen(t.key.stops), down = seen(t.keyDown.stops)
+        var p: [(String, TokenColor, [TokenColor], Double)] = []
         for tone in LevelTone.allCases {
-            p.append(("level \(tone)", i.level(tone), plate + chassis + win, 4.5))
             p.append(("tile \(tone), white on it", .white, [LevelPalette.highContrast(tone, role: .tile)], 4.5))
             // a meter's lit part beside its unlit part
             p.append(("meter \(tone)", i.level(tone), (plate + win).map { i.segOff.over($0) }, 3))
         }
-        p.append(("legend", i.legend, key + down, 4.5))
-        p.append(("page legend", i.pageLegend, page + pageDown, 4.5))
-        p.append(("primary legend", i.primaryLegend, primary, 4.5))
-        p.append(("track legend", i.trackLegend, track, 4.5))
-        p.append(("menu text", i.menuText, [i.menuFill], 4.5))
-        p.append(("menu prompt", i.menuPrompt, [i.menuFill], 4.5))
-        for tone in DisplayWindow.Tone.allCases { p.append(("display \(tone)", tone.ink(t), glass, 4.5)) }
-        p.append(("display, second part", i.displayText.opacity(DisplayWindow.dimStrength(t)), glass, 4.5))
-        p.append(("stale words", StaleIcon.amber(light: t.light, highContrast: true), plate + win, 4.5))
         // the outlines of controls against what is round them
         for (name, ring) in [("key", t.key.ring), ("key down", t.keyDown.ring), ("page key", t.pageKey.ring), ("page key down", t.pageKeyDown.ring), ("primary key", t.primary.ring)] {
             p.append(("\(name) outline", ring ?? .clear, plate + chassis + strip, 3))
@@ -99,19 +113,26 @@ import SwiftUI
         // stripes
         let h = HatchSpec.stale(light: t.light, highContrast: true)
         p.append(("stripes", h.stripe, [h.ground], 2))
-        return p.map { (what: $0.0, ink: $0.1, on: $0.2, least: $0.3) }
+        return words(t) + p.map { (what: $0.0, ink: $0.1, on: $0.2, least: $0.3) }
     }
+
+    /// The pairs that fall short of their ratio, on the worst of their grounds.
+    private static func short(_ pairs: [Pair], on face: Face) -> [String] {
+        pairs.compactMap { p in
+            let worst = p.on.map { p.ink.contrast(on: $0) }.min() ?? 0
+            return worst < p.least ? "\(face.rawValue): \(p.what) is \(String(format: "%.2f", worst)):1, at least \(p.least) needed" : nil
+        }
+    }
+
+    /// A face as it is without Increased Contrast: every ink of words reaches 4.5:1 (WCAG AA). Outlines and lamps are not judged here.
+    public static func wordContrast(_ face: Face) -> [String] { short(words(FaceTheme.of(face)), on: face) }
 
     /// Increased Contrast on a face: every pair reaches its ratio, every outline is at least 32% strong, and no plate is brushed.
     public static func contrast(_ face: Face) -> [String] { contrast(FaceTheme.of(face, highContrast: true)) }
 
     public static func contrast(_ t: FaceTheme) -> [String] {
         let face = t.face
-        var bad: [String] = []
-        for p in pairs(t) {
-            let worst = p.on.map { p.ink.contrast(on: $0) }.min() ?? 0
-            if worst < p.least { bad.append("\(face.rawValue): \(p.what) is \(String(format: "%.2f", worst)):1, at least \(p.least) needed") }
-        }
+        var bad = short(pairs(t), on: face)
         var lines: [(String, TokenColor?)] = [("rule", t.ink.rule), ("hairline", t.ink.hairline), ("window", t.win.ring), ("track", t.track.ring), ("chart", t.chart.ring), ("display", t.display.ring)]
         var grains: [(String, GrainSpec?)] = [("track", t.track.grain), ("window", t.win.grain), ("chart", t.chart.grain), ("display", t.display.grain)]
         for (name, f) in [("chassis", t.chassis), ("module", t.module), ("key", t.key), ("key down", t.keyDown), ("page key", t.pageKey), ("page key down", t.pageKeyDown), ("primary", t.primary)] {

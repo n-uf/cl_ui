@@ -32,7 +32,7 @@ public struct DisplayWindow: View {
         public func ink(_ face: FaceTheme) -> TokenColor {
             switch self {
             case .normal: return face.ink.displayText
-            case .amber: return face.light ? .hex(face.highContrast ? 0x7a4400 : 0xa85f00) : .hex(0xffb24a)
+            case .amber: return face.light ? .hex(face.highContrast ? 0x7a4400 : 0x9c5800) : .hex(0xffb24a)
             case .ok: return face.light ? .hex(0x11743a) : LampInk.ledOn
             case .warn: return face.light ? .hex(0xb42318) : .hex(0xff8a7a)
             case .mint: return face.light ? .hex(0x0b6b60) : .hex(0xa6fff3)
@@ -41,7 +41,7 @@ public struct DisplayWindow: View {
     }
 
     /// How strong the second part's print is.
-    public static func dimStrength(_ face: FaceTheme) -> Double { face.highContrast ? 0.78 : face.light ? 0.45 : 0.4 }
+    public static func dimStrength(_ face: FaceTheme) -> Double { face.highContrast ? 0.78 : face.light ? 0.63 : 0.52 }
 
     private var face: FaceTheme {
         guard black && outer.light else { return outer }

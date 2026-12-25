@@ -31,6 +31,7 @@ import Foundation
     report("no label is cut or runs past the edge", cut)
     report("every control has a name, and says its value and whether it is chosen", spoken)
     for f in Face.allCases { report("Increased Contrast on \(f.title)", Audits.contrast(f)) }
+    for f in Face.allCases { report("words at 4.5:1 without it on \(f.title)", Audits.wordContrast(f)) }
     var moved: [String] = []
     for v in [Variant(width: 460), Variant(face: .silver, highContrast: true, width: 340)] {
         for c in Change.all { moved += c.faults(v) }

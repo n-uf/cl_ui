@@ -42,14 +42,14 @@ An AppKit drawing reads the same tokens: `FaceTheme.of(.std).ink.text.nsColor`, 
 macOS 13 or later on Apple silicon, Xcode's Swift toolchain, Swift 6 language mode.
 
 ```bash
-scripts/lint.sh             # what the sources may import and must not contain; needs no Mac
+scripts/lint.sh             # what the sources may import and must not contain, no key or personal path anywhere; needs no Mac
 scripts/check-package.sh    # swift build, swift test, every library safe for an app extension, CLUITokens free of SwiftUI
 scripts/gallery.sh          # draws every main control in every face into .work/gallery/out, and the bench into .work/gallery/bench
 ```
 
 The bench draws every control in 120 looks (three faces, two contrasts, five states, four widths) and judges them: no label is
-cut, nothing moves more than half a point when a state changes, every control has a name for a screen reader, and Increased
-Contrast reaches WCAG AA. All three scripts run in CI (`.github/workflows/gallery.yml`); `nuf.yaml` runs the lint on Linux.
+cut, nothing moves more than half a point when a state changes, every control has a name for a screen reader, words reach
+WCAG AA (4.5:1) with Increased Contrast and without, and with it outlines and lamps reach 3:1. All three scripts run in CI (`.github/workflows/gallery.yml`); `nuf.yaml` runs the lint on Linux.
 
 ## Use it in an app
 
