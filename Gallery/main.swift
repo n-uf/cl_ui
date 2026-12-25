@@ -247,7 +247,7 @@ struct Meter: View {
         }
 
         snapshot("13-segtabs", face: face) {
-            Caption(text: "SegTabs (the site's tabs; the same on every face)")
+            Caption(text: "SegTabs (the site's tabs; dark print on Silver)")
             SegTabs(options: ["Chat", "Keys", "Models"], selection: .constant("Keys"), title: { $0 })
             SegTabs(options: ["One", "Two"], selection: .constant("One"), title: { $0 })
         }
@@ -328,6 +328,40 @@ struct Meter: View {
                 PreviewStrip(caption: "as the numbers change", items: ["no numbers", "half used", "full"].map { .init(title: $0, picture: symbol("gauge")) })
             }
             WrapChips(items: [("Mornings", true), ("Evenings", false), ("Weekends", true)]) { _ in }
+        }
+
+        snapshot("19-badges", face: face) {
+            let accents: [UInt32] = [0xd97757, 0xeab308, 0x84cc16, 0x14b8a6, 0x06b6d4, 0x3b82f6, 0x6366f1, 0x8b5cf6, 0xd946ef, 0xec4899]
+            let pip = IdentityProviderPip(label: "First", tint: .hex(0xeab308), glyph: "sparkles")
+            ForEach(IdentityBadgeStyle.allCases, id: \.self) { style in
+                Caption(text: "IdentityBadgeView: \(style.rawValue)")
+                HStack(spacing: 10) {
+                    ForEach(accents.indices, id: \.self) { i in
+                        Badge(spec: IdentityBadgeSpec(name: ["Personal", "Work laptop", "One two three"][i % 3], style: style, tint: .hex(accents[i]), symbol: IdentityBadgeSymbols.all[i],
+                                                      size: IdentityBadgeSize.allCases[i % 3], providerPip: i % 2 == 0 ? pip : nil))
+                    }
+                    Badge(spec: IdentityBadgeSpec(name: "Off", style: style, tint: .hex(0x6366f1), symbol: "house", providerPip: pip, enabled: false))
+                }
+            }
+            Caption(text: "The curated symbols")
+            HStack(spacing: 6) {
+                ForEach(IdentityBadgeSymbols.all, id: \.self) { s in Badge(spec: IdentityBadgeSpec(name: s, style: .emblem, tint: .hex(0x3b82f6), symbol: s)) }
+            }
+        }
+    }
+}
+
+/// A badge whose own picture, where its style asks for one, is two small bars.
+struct Badge: View {
+    let spec: IdentityBadgeSpec
+    var body: some View {
+        IdentityBadgeView(spec) {
+            VStack(spacing: 2) {
+                Capsule().fill(FaceTheme.ledOn).frame(width: 12, height: 3)
+                Capsule().fill(FaceTheme.ledAmber).frame(width: 12, height: 3)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.hex(0x101214))
         }
     }
 }

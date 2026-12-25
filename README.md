@@ -18,7 +18,7 @@ addresses takes a slot or a plain value; the app supplies it. Source only, no th
 
 | Library | What it is | Imports |
 |---|---|---|
-| `CLUITokens` | The look as values: `Face`, `FaceTheme`, the space, corner, type and motion scales, `LevelPalette`, `HatchSpec`, `TokenColor`. Links into a plug-in that has no SwiftUI. | AppKit, CoreGraphics, Foundation |
+| `CLUITokens` | The look as values: `Face`, `FaceTheme`, the space, corner, type and motion scales, `LevelPalette`, `HatchSpec`, `TokenColor`, `IdentityBadgeSpec` and its layout. Links into a plug-in that has no SwiftUI. | AppKit, CoreGraphics, Foundation |
 | `CLUI` | The look as views, in four folders: `Surfaces`, `Primitives`, `Controls`, `Meters`. Brings `CLUITokens` with it. | SwiftUI, AppKit, Foundation |
 | `cl_ui` | `CLUI` under the name the apps already import. | |
 
@@ -36,6 +36,15 @@ SCard(title: "Alerts") {
 
 An AppKit drawing reads the same tokens: `FaceTheme.of(.std).ink.text.nsColor`, `LevelPalette.cgColor(.amber, role: .tile)`,
 `HatchSpec.stale(light: false).fill(path)`.
+
+A badge says whose something is: by a colour, by letters or a symbol, and by a marker for the provider where there is more than one.
+Its letters are black or white, whichever reads best on the colour.
+
+```swift
+let pip = IdentityProviderPip(label: "First", tint: .hex(0x14b8a6), glyph: "sparkles")
+IdentityBadgeView(IdentityBadgeSpec(name: "Work laptop", tint: .hex(0x6366f1), providerPip: pip.shown(providers: 2)))   // WL
+IdentityBadgeView(IdentityBadgeSpec(name: "Work laptop", style: .usageTile, tint: .hex(0x6366f1))) { MyUsagePicture() }
+```
 
 ## Build
 
