@@ -23,6 +23,7 @@ public struct KeyLook<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.face) private var face
     @Environment(\.controlState) private var state
+    @Environment(\.accessibilityReduceMotion) private var still
 
     public init(kind: KeyKind = .plain, pressed: Bool = false, latched: Bool = false, held: Bool = false, lamp: Color = FaceTheme.led,
                 lampLit: Bool = true, height: CGFloat = 24, radius: CGFloat = 3, hPad: CGFloat = 10, squeeze: Bool = false,
@@ -34,13 +35,18 @@ public struct KeyLook<Content: View>: View {
     public var body: some View {
         let pressed = pressed || state == .pressed
         let down = pressed || latched || held
-        let finish: Finish = {
+        let finishes: (up: Finish, down: Finish) = {
             switch kind {
-            case .plain: return down ? face.keyDown : face.key
-            case .page: return down ? face.pageKeyDown : face.pageKey
-            case .primary: return face.primary
+            case .plain: return (face.key, face.keyDown)
+            case .page: return (face.pageKey, face.pageKeyDown)
+            case .primary: return (face.primary, face.primary)
             }
         }()
+        // only a key being pressed moves; a latched key stays level (its darker face and lit strip say "on"), so keys, displays
+        // and strips in a row keep one centre line. Half a point: no control moves further than that, whatever is done to it.
+        // The face travels inside the key's outline, which stays put: down or up, a key paints the same pixels.
+        let travel: CGFloat = pressed ? 0.5 : 0
+        let motion = face.animation(.quick, reduceMotion: still)
         let legend: Color = kind == .primary ? face.ink.primaryLegend.color
             : kind == .page ? (latched && !face.light ? .white : face.pageLegend) : face.legend
         content
@@ -56,12 +62,14 @@ public struct KeyLook<Content: View>: View {
             .frame(maxWidth: squeeze ? .infinity : nil)   // a cut-short legend: the key still as wide as its place
             .frame(height: height)
             .labelEdgeWatch("(a key)")
-            .background(RaisedShape(finish: finish, radius: radius, pressed: down))
-            .overlay { if latched { LampStrip(color: lamp, lit: lampLit) } else if kind == .primary { LampStrip(color: lamp).padding(.horizontal, 1) } }
-            // only a key being pressed moves; a latched key stays level (its darker face and lit strip say "on"),
-            // so keys, displays and strips in a row keep one centre line. Half a point: no control moves further than that, whatever
-            // is done to it. The hard edge is drawn outside the frame.
-            .offset(y: pressed ? 0.5 : 0)
+            .overlay {
+                ZStack { if latched { LampStrip(color: lamp, lit: lampLit) } else if kind == .primary { LampStrip(color: lamp).padding(.horizontal, 1) } }
+                    .animation(motion, value: latched)
+            }
+            .offset(y: travel)
+            .animation(motion, value: travel)
+            // (the hard edge and the shadow are drawn outside the frame)
+            .background(RaisedShape(up: finishes.up, down: finishes.down, radius: radius, held: down, travel: travel))
     }
 }
 

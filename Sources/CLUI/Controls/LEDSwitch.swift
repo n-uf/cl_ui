@@ -27,6 +27,8 @@ public struct LEDSwitchKey: View {
     public let action: () -> Void
     @Environment(\.isEnabled) private var enabled
     @Environment(\.settingsRowLabel) private var row
+    @Environment(\.face) private var face
+    @Environment(\.accessibilityReduceMotion) private var still
 
     public init(on: Bool, pulse: Color? = nil, failing: Bool = false, action: @escaping () -> Void) {
         self.on = on; self.pulse = pulse; self.failing = failing; self.action = action
@@ -46,6 +48,8 @@ public struct LEDSwitchKey: View {
                     }
                 }
                 .frame(width: 30)
+                // one lamp fades into the next: unlit, lit, pulsing, blinking
+                .animation(face.animation(.quick, reduceMotion: still), value: [on, pulse != nil, failing])
             }
         }
         .buttonStyle(.plain)
