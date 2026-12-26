@@ -367,16 +367,19 @@ final class PainterTests: XCTestCase {
         let barMinY = Self.room.minY, barMaxY = Self.room.maxY
         for t in looks {
             let plate = t.module.stops[0].color
-            for elapsed in [0.0, 100.0] {
-                let tickX: CGFloat = elapsed == 0 ? 10.75 : 109.25
-                for n in [nil, 12] {
-                    let style: UsageMeterBar.Style = n.map { .segments($0) } ?? .solid
+            for n in [nil, 12] {
+                let style: UsageMeterBar.Style = n.map { .segments($0) } ?? .solid
+                let mid = UsageMeterBar(Self.value(50, .green, elapsed: 50), style: style, height: 8, glow: false).frame(width: 100)
+                let midPainted = try XCTUnwrap(try Self.drawnCanvas(mid, t, 120, 28).painted, "\(said(t)), mid, segments \(n ?? 0)")
+                let noTick = UsageMeterBar(Self.value(50, .green, elapsed: nil), style: style, height: 8, glow: false).frame(width: 100)
+                let baseCanvas = try Self.drawnCanvas(noTick, t, 120, 28)
+                for elapsed in [0.0, 100.0] {
+                    let tickX: CGFloat = elapsed == 0 ? 10.75 : 109.25
+                    let tickPx = elapsed == 0 ? 21 : 218
                     let what = "\(said(t)), elapsed \(elapsed), segments \(n ?? 0)"
                     let v = Self.value(50, .green, elapsed: elapsed)
                     let bare = UsageMeterBar(v, style: style, height: 8, glow: false).frame(width: 100)
-                    let noTick = UsageMeterBar(Self.value(50, .green, elapsed: nil), style: style, height: 8, glow: false).frame(width: 100)
                     let canvas = try Self.drawnCanvas(bare, t, 120, 28)
-                    let baseCanvas = try Self.drawnCanvas(noTick, t, 120, 28)
                     let painted = try XCTUnwrap(canvas.painted, what)
                     // zero tick paint leaks left of the bar (x < barMinX) or right of the bar (x >= barMaxX)
                     let b = canvas.bytes, base = baseCanvas.bytes
@@ -390,15 +393,29 @@ final class PainterTests: XCTestCase {
                             XCTAssertEqual(Array(b[i..<(i + 4)]), Array(base[i..<(i + 4)]), "\(what): tick leaked right at (\(x), \(y))")
                         }
                     }
-                    // vertical tick overhang above and below the bar is preserved
+                    // vertical tick overhang (body, stroke, shadow) matches an unclipped mid-bar tick
                     XCTAssertLessThan(painted.minY, barMinY, "\(what): top overhang clipped (\(painted))")
                     XCTAssertGreaterThan(painted.maxY, barMaxY, "\(what): bottom overhang clipped (\(painted))")
+                    XCTAssertEqual(painted.minY, midPainted.minY, "\(what): top vertical extent trimmed vs mid tick")
+                    XCTAssertEqual(painted.maxY, midPainted.maxY, "\(what): bottom vertical extent trimmed vs mid tick")
                     XCTAssertGreaterThan(canvas.at(tickX, 8.5).alpha, 0.85, "\(what): top tick pixel missing")
                     XCTAssertGreaterThan(canvas.at(tickX, 19.5).alpha, 0.85, "\(what): bottom tick pixel missing")
-                    // parity with MeterPainter within the existing pixel tolerance
+                    // parity with MeterPainter: whole-frame mean plus direct per-channel tick-pixel checks on the plate
                     let onPlate = bare.padding(10).background(plate.color).padding(-10)
-                    let d = apart(Self.meter(v, t, segments: n, on: plate).bytes, try Self.drawn(onPlate, t, 120, 28))
+                    let paintedBytes = Self.meter(v, t, segments: n, on: plate).bytes
+                    let viewBytes = try Self.drawn(onPlate, t, 120, 28)
+                    let d = apart(paintedBytes, viewBytes)
                     XCTAssertLessThan(d.mean, 2.5, "\(what): diverged from MeterPainter (mean \(d.mean))")
+                    for py in [17, 28, 39] {
+                        let i = (py * canvas.width + tickPx) * 4
+                        for c in 0..<4 {
+                            XCTAssertLessThanOrEqual(
+                                abs(Int(viewBytes[i + c]) - Int(paintedBytes[i + c])),
+                                24,
+                                "\(what): tick pixel (\(tickPx), \(py)) channel \(c) diverged (\(viewBytes[i + c]) vs \(paintedBytes[i + c]))"
+                            )
+                        }
+                    }
                 }
             }
         }
