@@ -3,7 +3,7 @@
 All notable changes to cl_ui are listed here, newest first, one line per change. Calendar versions, `YY.M.R`, tagged
 `vYY.M.R` (see README ▸ Versions and release).
 
-## Unreleased
+## 26.12.3
 
 - **`UsageMeterBar` (`ElapsedTick`):** clipped the elapsed-time tick horizontally to the bar's `[0, width]` bounds (matching
   `MeterPainter`) while preserving its vertical overhang, stroke, and shadow.
