@@ -131,13 +131,18 @@ final class PainterTests: XCTestCase {
         XCTAssertGreaterThan(apart(Self.badge(Self.badges[0], .std).bytes, try Self.drawn(IdentityBadgeView(other), .std)).mean, 3.5, "the check can tell badges apart")
     }
 
-    /// A view 10 pt in from the top left of a canvas of 40, as bytes.
-    @MainActor private static func drawn<V: View>(_ view: V, _ t: FaceTheme, _ w: Int = 40, _ h: Int = 40) throws -> [UInt8] {
+    /// A view 10 pt in from the top left of a canvas of `w × h`, drawn into a fresh `Canvas`.
+    @MainActor private static func drawnCanvas<V: View>(_ view: V, _ t: FaceTheme, _ w: Int = 40, _ h: Int = 40) throws -> Canvas {
         let r = ImageRenderer(content: view.padding(10).frame(width: CGFloat(w), height: CGFloat(h), alignment: .topLeading).face(t.face, highContrast: t.highContrast))
         r.scale = CGFloat(Canvas.scale)
         let c = Canvas(w, h)
         c.ctx.draw(try XCTUnwrap(r.cgImage), in: CGRect(x: 0, y: 0, width: w, height: h))
-        return c.bytes
+        return c
+    }
+
+    /// A view 10 pt in from the top left of a canvas of 40, as bytes.
+    @MainActor private static func drawn<V: View>(_ view: V, _ t: FaceTheme, _ w: Int = 40, _ h: Int = 40) throws -> [UInt8] {
+        try drawnCanvas(view, t, w, h).bytes
     }
 
     /// A Dock tile's is 64 pt and more: everything grows with it, the marker too.
@@ -353,6 +358,50 @@ final class PainterTests: XCTestCase {
             let d = apart(Self.meter(v, t, segments: n, on: plate).bytes, try Self.drawn(view, t, 120, 28))
             XCTAssertLessThan(d.mean, 2.5, "\(said(t)), \(v), \(n ?? 0)")
         } } }
+    }
+
+    /// At `elapsed = 0` and `elapsed = 100`, SwiftUI's `ElapsedTick` clips horizontally to the bar's `[0, width]` bounds while keeping
+    /// its vertical overhang above and below the bar, matching `MeterPainter` across all faces and High Contrast.
+    @MainActor func testUsageMeterBarElapsedTickClipsHorizontallyAtEnds() throws {
+        let barMinX = Int(Self.room.minX), barMaxX = Int(Self.room.maxX)
+        let barMinY = Self.room.minY, barMaxY = Self.room.maxY
+        for t in looks {
+            let plate = t.module.stops[0].color
+            for elapsed in [0.0, 100.0] {
+                let tickX: CGFloat = elapsed == 0 ? 10.75 : 109.25
+                for n in [nil, 12] {
+                    let style: UsageMeterBar.Style = n.map { .segments($0) } ?? .solid
+                    let what = "\(said(t)), elapsed \(elapsed), segments \(n ?? 0)"
+                    let v = Self.value(50, .green, elapsed: elapsed)
+                    let bare = UsageMeterBar(v, style: style, height: 8, glow: false).frame(width: 100)
+                    let noTick = UsageMeterBar(Self.value(50, .green, elapsed: nil), style: style, height: 8, glow: false).frame(width: 100)
+                    let canvas = try Self.drawnCanvas(bare, t, 120, 28)
+                    let baseCanvas = try Self.drawnCanvas(noTick, t, 120, 28)
+                    let painted = try XCTUnwrap(canvas.painted, what)
+                    // zero tick paint leaks left of the bar (x < barMinX) or right of the bar (x >= barMaxX)
+                    let b = canvas.bytes, base = baseCanvas.bytes
+                    for y in 0..<canvas.height {
+                        for x in 0..<barMinX {
+                            let i = (y * canvas.width + x) * 4
+                            XCTAssertEqual(Array(b[i..<(i + 4)]), Array(base[i..<(i + 4)]), "\(what): tick leaked left at (\(x), \(y))")
+                        }
+                        for x in barMaxX..<canvas.width {
+                            let i = (y * canvas.width + x) * 4
+                            XCTAssertEqual(Array(b[i..<(i + 4)]), Array(base[i..<(i + 4)]), "\(what): tick leaked right at (\(x), \(y))")
+                        }
+                    }
+                    // vertical tick overhang above and below the bar is preserved
+                    XCTAssertLessThan(painted.minY, barMinY, "\(what): top overhang clipped (\(painted))")
+                    XCTAssertGreaterThan(painted.maxY, barMaxY, "\(what): bottom overhang clipped (\(painted))")
+                    XCTAssertGreaterThan(canvas.at(tickX, 8.5).alpha, 0.85, "\(what): top tick pixel missing")
+                    XCTAssertGreaterThan(canvas.at(tickX, 19.5).alpha, 0.85, "\(what): bottom tick pixel missing")
+                    // parity with MeterPainter within the existing pixel tolerance
+                    let onPlate = bare.padding(10).background(plate.color).padding(-10)
+                    let d = apart(Self.meter(v, t, segments: n, on: plate).bytes, try Self.drawn(onPlate, t, 120, 28))
+                    XCTAssertLessThan(d.mean, 2.5, "\(what): diverged from MeterPainter (mean \(d.mean))")
+                }
+            }
+        }
     }
 
     func testAMeterLeavesTheContextAsItWasAndDrawsNothingWhereThereIsNoRoom() {
