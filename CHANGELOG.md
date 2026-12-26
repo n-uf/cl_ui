@@ -5,6 +5,8 @@ All notable changes to cl_ui are listed here, newest first, one line per change.
 
 ## Unreleased
 
+- **`UsageMeterBar` (`ElapsedTick`):** clipped the elapsed-time tick horizontally to the bar's `[0, width]` bounds (matching
+  `MeterPainter`) while preserving its vertical overhang, stroke, and shadow.
 - **Docs:** updated `CLAUDE.md` with `IdentityBadge`/`IdentityBadgePainter`/`MeterPainter`, `TokenColor.solidInk(on:)`,
   `FaceTheme` flyweights, `TileKey` and offscreen bitmap paint-stability gates, `nuf-run --macos` check sets, and
   `## Unreleased` vs boundary-release rules.

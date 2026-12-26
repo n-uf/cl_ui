@@ -94,7 +94,16 @@ struct ElapsedTick: View {
                 .position(x: Self.x(elapsed, in: g.size.width), y: g.size.height / 2)
         }
         .frame(height: barHeight)
+        .compositingGroup()
+        .clipShape(HorizontalBarClip())
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Clips horizontally to the bar's `[0, width]` bounds while preserving the tick's vertical overhang, stroke, and shadow.
+private struct HorizontalBarClip: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY - 8, width: rect.width, height: rect.height + 16))
     }
 }
